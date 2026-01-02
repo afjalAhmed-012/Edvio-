@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Edvio — Water Reminder (Firebase + Pie)</title>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+:root {
+  --bg:#f6f9ff; 
+  --card:#fff; 
+  --accent:#1765f2; 
+  --accent-2:#4bc0ff;
+  --muted:#6b7280; 
+  --glass-border: rgba(23,101,242,0.10); 
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family: "Poppins", system-ui, sans-serif;
+  background: linear-gradient(180deg,#f3f8ff 0%, #eef6ff 100%);
+  color:#07204a;
+  padding:16px;
+  display:flex;
+  justify-content:center;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap {
+  width:100%;
+  max-width:1100px;
+}
+.top {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.back {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:linear-gradient(180deg,var(--accent),var(--accent-2));
+  color:#fff;
+  padding:10px 14px;
+  border-radius:12px;
+  text-decoration:none;
+  box-shadow:0 10px 30px rgba(67,138,255,0.14);
+  font-weight:700;
+  font-size:14px;
+}
+.title h1 {
+  font-size:20px;
+  color:var(--accent);
+  margin:0;
+}
+.title p {
+  margin-top:2px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+/* GRID LAYOUT */
+.grid {
+  display:grid;
+  grid-template-columns: 1fr 380px;
+  gap:18px;
+}
+@media(max-width:980px){
+  .grid { grid-template-columns: 1fr; }
+  .right { order:-1; } /* Move tips/quick log to top on small devices */
+}
+
+/* CARD */
+.card {
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:16px;
+  border:1px solid var(--glass-border);
+  box-shadow:0 10px 30px rgba(10,20,50,0.06);
+  width:100%;
+}
+.big {display:flex;flex-direction:column;gap:12px;}
+.stat {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  background:linear-gradient(180deg,#fff,#fbfdff);
+  border:1px solid rgba(10,35,120,0.03);
+  padding:12px;
+  border-radius:12px;
+}
+.stat .label {color:var(--muted);font-size:13px}
+.stat .value {font-weight:800;color:#07204a;font-size:16px}
+.progress {
+  height:14px;
+  background:#eef7ff;
+  border-radius:999px;
+  overflow:hidden;
+  margin-top:10px;
+}
+.progress .fill {
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  transition:width .5s;
+}
+.presetRow {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+input[type="number"] {
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #e8eeff;
+}
+.btn, .btn-ghost {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font-weight:700;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all .3s;
+}
+.btn {
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  color:#fff;
+  border:0;
+  padding:10px 16px;
+}
+.btn-ghost {
+  background:transparent;
+  border:1px solid #e6f2ff;
+  color:var(--accent);
+  padding:10px 14px;
+}
+.btn:hover, .btn-ghost:hover {
+  transform:scale(1.05);
+}
+
+/* PIE CHART */
+canvas {
+  width:100%;
+  max-width:100%;
+  height:auto;
+  aspect-ratio:1/1;
+}
+
+/* ENTRIES */
+.entries {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:8px;
+}
+.entry {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px;
+  border-radius:10px;
+  background:#fff;
+  border:1px solid #eef6ff;
+}
+.small {font-size:13px;color:var(--muted);}
+footer {
+  margin-top:12px;
+  color:var(--muted);
+  font-size:12px;
+  text-align:center;
+}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  .stat{flex-direction:column;align-items:flex-start}
+  .btn, .btn-ghost {font-size:13px;padding:9px 12px}
+  .title h1{font-size:17px}
+  input[type="number"]{width:100%}
+  .presetRow{justify-content:center}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="dashboard.html"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    <div class="title">
+      <h1><i class="fa-solid fa-droplet"></i> Water Reminder</h1>
+      <p>Stay hydrated — synced with Firebase</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="card big">
+      <div class="stat">
+        <div>
+          <div class="label">Today total</div>
+          <div class="value" id="todayTotal">0 ml</div>
+        </div>
+        <div>
+          <div class="label">Goal</div>
+          <input id="goalInput" type="number" min="500" step="100" value="2500" style="width:120px"> <span class="small">ml</span>
+        </div>
+      </div>
+
+      <div class="progress"><div class="fill" id="progressFill"></div></div>
+
+      <div style="margin-top:10px" class="presetRow">
+        <button class="btn-ghost" data-ml="200">+200ml</button>
+        <button class="btn-ghost" data-ml="300">+300ml</button>
+        <button class="btn-ghost" data-ml="500">+500ml</button>
+        <input id="customInput" type="number" placeholder="Custom ml" min="50" step="50" style="width:120px">
+        <button id="addCustom" class="btn">Add</button>
+      </div>
+
+      <div style="margin-top:8px;text-align:center;">
+        <canvas id="pieChart"></canvas>
+        <div class="small">Pie shows % of daily goal completed.</div>
+      </div>
+
+      <div class="entries card" id="entries"><div class="small">No entries yet today.</div></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="card right">
+      <strong>Quick Log</strong>
+      <p class="small" style="margin-top:6px">Tap to log instantly</p>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-ml="200"><i class="fa-solid fa-glass-water"></i> 200ml</button>
+        <button class="btn" data-ml="500"><i class="fa-solid fa-bottle-water"></i> 500ml</button>
+      </div>
+      <footer>© 2025 Edvio</footer>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// basic pie logic (Firebase version same)
+const ctx = document.getElementById('pieChart').getContext('2d');
+const pieChart = new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Consumed', 'Remaining'],
+    datasets: [{
+      data: [0, 100],
+      backgroundColor: ['#1765f2','#cfe0ff'],
+      borderWidth:2,
+      borderColor:'#fff'
+    }]
+  },
+  options: {
+    cutout:'70%',
+    plugins:{legend:{display:false}},
+    responsive:true,
+    maintainAspectRatio:false
+  }
+});
+
+const totalEl=document.getElementById('todayTotal');
+const goalInput=document.getElementById('goalInput');
+const progress=document.getElementById('progressFill');
+const entries=document.getElementById('entries');
+let total=0;
+
+function addWater(ml){
+  total+=ml;
+  const goal=Number(goalInput.value)||2500;
+  const pct=Math.min(100,(total/goal)*100);
+  progress.style.width=pct+'%';
+  totalEl.textContent=total+' ml';
+  pieChart.data.datasets[0].data=[total,goal-total];
+  pieChart.update();
+  const e=document.createElement('div');
+  e.className='entry';
+  e.innerHTML=`<span>${ml} ml</span><span class="small">${new Date().toLocaleTimeString()}</span>`;
+  entries.prepend(e);
+}
+
+document.querySelectorAll('[data-ml]').forEach(b=>{
+  b.addEventListener('click',()=>addWater(Number(b.dataset.ml)));
+});
+document.getElementById('addCustom').addEventListener('click',()=>{
+  const v=Number(document.getElementById('customInput').value);
+  if(v>0)addWater(v);
+});
+</script>
+</body>
+</html>

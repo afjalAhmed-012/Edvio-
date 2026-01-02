@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LearnX Chat - Login</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #0d47a1;
+    }
+
+    .login-box {
+      background: rgba(255, 255, 255, 0.85);
+      padding: 40px;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .login-box img {
+      width: 60px;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin-bottom: 25px;
+      font-weight: 700;
+      color: #0d47a1;
+    }
+
+    .input-box {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .input-box i {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      color: #90a4ae;
+    }
+
+    input {
+      width: 90%;
+      padding: 14px 12px 14px 40px;
+      border-radius: 10px;
+      border: 1px solid #bbdefb;
+      background: #e3f2fd;
+      font-size: 1rem;
+      color: #0d47a1;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #90a4ae;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px 0;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      margin: 0 5px;
+      transition: all 0.3s ease;
+    }
+
+    #loginBtn {
+      background-color: #1976d2;
+      color: white;
+    }
+
+    #loginBtn:hover {
+      background-color: #1565c0;
+      transform: scale(1.03);
+    }
+
+    #signupBtn {
+      background-color: #26a69a;
+      color: white;
+    }
+
+    #signupBtn:hover {
+      background-color: #00897b;
+      transform: scale(1.03);
+    }
+
+    .error {
+      background: #ef5350;
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .loading {
+      margin-top: 15px;
+      font-size: 1rem;
+      font-weight: 600;
+      display: none;
+      color: #1976d2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-box">
+    <img src="logo.png" alt="Edvio Logo" />
+    <h2><i class="fas fa-lock"></i> Edvio login & sign Up</h2>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="input-box">
+      <i class="fas fa-envelope"></i>
+      <input type="email" id="email" placeholder="Email" autocomplete="username" />
+    </div>
+
+    <div class="input-box">
+      <i class="fas fa-lock"></i>
+      <input type="password" id="password" placeholder="Password" autocomplete="current-password" />
+    </div>
+
+    <div class="btn-group">
+      <button id="loginBtn"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <button id="signupBtn"><i class="fas fa-user-plus"></i> Sign Up</button>
+    </div>
+
+    <div class="loading" id="loadingText"><i class="fas fa-spinner fa-spin"></i> Processing...</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+    } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+      authDomain: "learnup-863f7.firebaseapp.com",
+      projectId: "learnup-863f7",
+      storageBucket: "learnup-863f7.appspot.com",
+      messagingSenderId: "873460589421",
+      appId: "1:873460589421:web:0c12b2b8a364a5027d7064",
+      measurementId: "G-8QTG0J1BRP",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const loginBtn = document.getElementById("loginBtn");
+    const signupBtn = document.getElementById("signupBtn");
+    const errorBox = document.getElementById("errorBox");
+    const loadingText = document.getElementById("loadingText");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    function setLoading(loading) {
+      if (loading) {
+        loadingText.style.display = "block";
+        loginBtn.disabled = true;
+        signupBtn.disabled = true;
+      } else {
+        loadingText.style.display = "none";
+        loginBtn.disabled = false;
+        signupBtn.disabled = false;
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.location.href = "registration.html";
+      }
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      clearError();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      if (!email || !password) {
+        showError("Please enter email and password.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.location.href = "registration.html";
+      } catch (err) {
+        showError(err.message);
+        setLoading(false);
+      }
+    });
+
+    signupBtn.addEventListener("click", async () => {
+      clearError();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      if (!email || !password) {
+        showError("Please enter email and password.");
+        return;
+      }
+      if (password.length < 6) {
+        showError("Password must be at least 6 characters.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          email: user.email,
+          name: user.email.split("@")[0],
+          photo: "default-avatar.png",
+          createdAt: serverTimestamp(),
+        });
+        window.location.href = "registration.html";
+      } catch (err) {
+        showError(err.message);
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>

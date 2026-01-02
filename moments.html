@@ -1,0 +1,855 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Moments - Edvio</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+    * { box-sizing: border-box; }
+    :root{
+      --bg: #eef1f6;
+      --card: #ffffff;
+      --primary:#1877f2;            /* Facebook blue */
+      --primary-600:#166fe0;
+      --text:#1c1e21;
+      --muted:#606770;
+      --border:#e4e6eb;
+      --like:#e0245e;
+      --glass: rgba(255,255,255,0.9);
+    }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar{
+      position: sticky;
+      top: 0;
+      z-index: 1002;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+    }
+    .back-btn{
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+    .back-btn:active{ transform: translateY(1px); }
+    .brand{
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: .3px;
+      display: flex; align-items:center; gap:8px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 18px auto;
+      padding: 0 16px 32px;
+    }
+    .glass, .moment-card {
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 16px rgba(0,0,0,.04);
+    }
+
+    h2 {
+      margin: 6px 4px 12px;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .glass { padding: 16px; margin-bottom: 18px; }
+    textarea, input[type=text] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      resize: vertical;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea:focus, input[type=text]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(24,119,242,.12); }
+
+    .file-btn, .post-btn {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      background-color: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 12px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-btn:hover, .post-btn:hover { background-color: var(--primary-600); }
+    .file-btn input[type="file"]{ display:none; }
+
+    .file-preview img {
+      max-height: 180px;
+      margin-top: 10px;
+      border-radius: 10px;
+      width: auto;
+      display: block;
+    }
+
+    .moment-card {
+      padding: 12px 14px 10px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .profile { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .profile img {
+      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .profile .name { font-weight: 600; color: var(--text); }
+    .caption { font-size: 15px; color: var(--text); white-space: pre-wrap; }
+    .post-img { width: 100%; border-radius: 12px; margin-top: 10px; border: 1px solid var(--border); }
+
+    .actions {
+      display:flex; align-items:center; gap: 14px;
+      padding-top: 8px;
+    }
+    .action-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 15px;
+      cursor: pointer;
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+    .action-btn:hover { background:#f2f3f5; }
+    .like-btn.liked { color: var(--like); }
+
+    .likers {
+      font-size: 13px; color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .post-options {
+      background: transparent;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      cursor: pointer;
+      color: var(--muted);
+      border: none;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .post-options:hover{ background:#f2f3f5; color:#050505; }
+    .options-menu {
+      position: absolute;
+      top: 44px; right: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+      flex-direction: column;
+      min-width: 140px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.12);
+      overflow: hidden;
+    }
+    .options-menu button {
+      background: none;
+      border: none;
+      padding: 10px 12px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .options-menu button:hover{ background:#f2f3f5; }
+
+    /* Loader */
+    #loader {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(255,255,255,0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+    .spinner {
+      border: 6px solid #e9ebee;
+      border-top: 6px solid var(--primary);
+      border-radius: 50%;
+      width: 56px; height: 56px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin{ to{ transform: rotate(360deg);} }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1001;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal-content {
+      background: #fff;
+      max-width: 560px; width: 100%;
+      max-height: 80vh; overflow-y: auto;
+      padding: 18px;
+      border-radius: 14px;
+      position: relative;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .modal-content h3{ margin: 0 0 10px; font-size: 18px; }
+    .modal-content .comment {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 0;
+      font-size: 14px;
+    }
+    .close-modal {
+      position: absolute; top: 10px; right: 12px;
+      cursor: pointer; font-weight: 700; color: #f02849; font-size: 18px;
+    }
+    .comment-input {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    #modalCommentInput {
+      flex: 1;
+      background-color: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      outline: none;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .comment-input button{
+      padding: 10px 14px; border-radius: 10px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-weight: 600;
+    }
+    .comment-input button:hover{ background: var(--primary-600); }
+
+    /* Toasts */
+    .toast-wrap{
+      position: fixed;
+      bottom: 18px; right: 18px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 1003;
+    }
+    .toast{
+      background:#fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.12);
+      display: flex; align-items: center; gap: 10px;
+      min-width: 240px;
+      animation: toastIn .28s ease-out, toastOut .25s ease-in 3.2s forwards;
+      pointer-events: auto;
+    }
+    .toast .icon{ font-size: 18px; }
+    .toast .msg{ font-size: 14px; }
+    @keyframes toastIn{
+      from{ transform: translateY(10px) scale(.98); opacity: 0; }
+      to{ transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes toastOut{
+      to{ transform: translateY(8px); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <button class="back-btn" title="Back to Dashboard" onclick="window.location.href='dashboard.html'">
+    <i class="fa-solid fa-arrow-left"></i>
+  </button>
+  <div class="brand">
+    <i class="fa-solid fa-camera-retro"></i> Moments
+  </div>
+
+  <!-- Notification Bell -->
+  <div id="notificationBell" style="margin-left:auto; position:relative; cursor:pointer;">
+    <i class="fas fa-bell" style="font-size: 20px; color: var(--primary);"></i>
+    <span id="notifCount" style="
+      background: red; 
+      color: white; 
+      border-radius: 50%; 
+      padding: 2px 6px; 
+      font-size: 12px; 
+      position: absolute; 
+      top: -5px; 
+      right: -5px;
+      display: none;">0</span>
+  </div>
+</div>
+
+<!-- Notification Popup Panel -->
+<div id="notifPanel" style="
+  display: none; 
+  position: absolute; 
+  top: 48px; 
+  right: 16px; 
+  width: 280px; 
+  max-height: 400px; 
+  overflow-y: auto; 
+  background: rgba(10,20,10,0.95); 
+  border-radius: 10px; 
+  box-shadow: 0px 4px 10px rgba(0,0,0,0.5); 
+  color: white; 
+  padding: 10px; 
+  z-index: 1002;">
+  <h3 style="margin: 0 0 8px 0; border-bottom: 1px solid gray; padding-bottom: 4px;">Notifications</h3>
+  <div id="notifList"></div>
+</div>
+  <div id="loader"><div class="spinner"></div></div>
+
+  <div class="container">
+    <h2>Share a Moment</h2>
+    <div class="glass">
+      <textarea id="caption" rows="3" placeholder="What's on your mind..."></textarea>
+      <label class="file-btn"><i class="fas fa-folder-open"></i> Choose Image
+        <input type="file" id="image" accept="image/*" />
+      </label>
+      <div class="file-preview" id="previewContainer"></div>
+      <button class="post-btn" id="postBtn"><i class="fas fa-upload"></i> Post Moment</button>
+    </div>
+
+    <h2>World Moments</h2>
+    <div id="momentsFeed" aria-live="polite"></div>
+  </div>
+
+  <!-- Comment Modal -->
+  <div class="modal" id="commentModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <span class="close-modal" id="closeModalBtn" title="Close"><i class="fas fa-times"></i></span>
+      <h3><i class="fas fa-comments"></i> Comments</h3>
+      <div id="modalComments"></div>
+      <div class="comment-input">
+        <input id="modalCommentInput" placeholder="Add a comment..." />
+        <button id="modalCommentSend"><i class="fas fa-paper-plane"></i> Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+<script type="module">  
+/******************* Firebase Setup *******************/  
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js';  
+import {  
+  getFirestore, collection, query, orderBy, addDoc, onSnapshot, serverTimestamp,  
+  doc, getDoc, updateDoc, arrayUnion, arrayRemove, deleteDoc, where, getDocs  
+} from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js';  
+import {  
+  getAuth, onAuthStateChanged, signInAnonymously  
+} from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js';  
+  
+const app = initializeApp({  
+  apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",  
+  authDomain: "learnup-863f7.firebaseapp.com",  
+  projectId: "learnup-863f7",  
+  storageBucket: "learnup-863f7.appspot.com",  
+  messagingSenderId: "873460589421",  
+  appId: "1:873460589421:web:0c12b2b8a364a5027d7064"  
+});  
+  
+const db = getFirestore(app);  
+const auth = getAuth(app);  
+let currentUser = null;  
+  
+/******************* DOM & Helpers *******************/  
+document.addEventListener("DOMContentLoaded", () => {  
+  const postBtn = document.getElementById('postBtn');  
+  const previewContainer = document.getElementById('previewContainer');  
+  const momentsFeed = document.getElementById('momentsFeed');  
+  const commentModal = document.getElementById('commentModal');  
+  const modalComments = document.getElementById('modalComments');  
+  const modalInput = document.getElementById('modalCommentInput');  
+  const modalSend = document.getElementById('modalCommentSend');  
+  const closeModalBtn = document.getElementById('closeModalBtn');  
+  const loader = document.getElementById("loader");  
+  const toastWrap = document.getElementById('toastWrap');  
+  
+  let audioCtx;  
+  function playDing(type = "info") {  
+    try {  
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();  
+      const g = audioCtx.createGain();  
+      g.connect(audioCtx.destination);  
+      const now = audioCtx.currentTime;  
+      const notes = type === "success" ? [880, 1318]  
+                 : type === "like" ? [660, 880]  
+                 : type === "comment" ? [523, 660]  
+                 : [880];  
+      notes.forEach((freq, i) => {  
+        const o = audioCtx.createOscillator();  
+        o.type = "sine";  
+        o.frequency.setValueAtTime(freq, now + i * 0.05);  
+        o.connect(g);  
+        g.gain.setValueAtTime(0.2, now + i * 0.05);  
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6 + i * 0.05);  
+        o.start(now + i * 0.05);  
+        o.stop(now + 0.6 + i * 0.05);  
+      });  
+    } catch(e){}  
+  }  
+  
+  function toast(message, type="info"){  
+    const div = document.createElement('div');  
+    div.className = 'toast';  
+    div.setAttribute('role','status');  
+    const icon = type==="success" ? "fa-circle-check"  
+               : type==="like" ? "fa-heart"  
+               : type==="comment" ? "fa-comment"  
+               : "fa-bell";  
+    div.innerHTML = `<span class="icon"><i class="fa-solid ${icon}"></i></span><span class="msg">${message}</span>`;  
+    toastWrap.appendChild(div);  
+    playDing(type);  
+    setTimeout(()=> { div.remove(); }, 3600);  
+  }  
+  
+  function escapeHTML(str){  
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));  
+  }  
+  
+  function goToUserProfile(uid){  
+    window.location.href = `profile-view.html?uid=${encodeURIComponent(uid)}`;  
+  }  
+  window.goToUserProfile = goToUserProfile;  
+  
+  function showLoader() { loader.style.display = "flex"; }  
+  function hideLoader() { loader.style.display = "none"; }  
+  
+  /******************* Auth & Init *******************/  
+  onAuthStateChanged(auth, async (user) => {  
+    if (!user) await signInAnonymously(auth);  
+    currentUser = auth.currentUser;  
+    listenToMoments();  
+    listenForNotifications(currentUser.uid);  
+  });  
+  
+  /******************* Notifications *******************/  
+  function listenForNotifications(uid) {  
+    const bell = document.getElementById("notificationBell");  
+    const panel = document.getElementById("notifPanel");  
+    const list = document.getElementById("notifList");  
+    const countSpan = document.getElementById("notifCount");  
+  
+    bell.addEventListener("click", async (e) => {  
+      e.stopPropagation();  
+      const isOpen = panel.style.display === "block";  
+      panel.style.display = isOpen ? "none" : "block";  
+      if (!isOpen) {  
+        await markAllSeen(uid); // ✅ clears badge instantly  
+      }  
+    });  
+  
+    document.addEventListener("click", (e) => {  
+      if (!panel.contains(e.target) && !bell.contains(e.target)) panel.style.display = "none";  
+    });  
+  
+    const qy = query(  
+      collection(db, "notifications"),  
+      where("toUid", "==", uid),  
+      orderBy("timestamp", "desc")  
+    );  
+  
+    onSnapshot(qy, (snap) => {  
+      list.innerHTML = "";  
+      let unreadCount = 0;  
+  
+      snap.forEach(docSnap => {  
+        const n = docSnap.data();  
+        if (!n.seen) unreadCount++;  
+        const div = document.createElement("div");  
+        div.className = "notification-item";  
+        div.style.cursor = "pointer";  
+        div.style.borderBottom = "1px solid #ddd";  
+        div.innerHTML = `  
+          <img src="${n.fromPhoto || 'https://i.ibb.co/bs1hZLX/avatar.png'}"  
+               alt="${n.fromName}" style="width:28px;height:28px;border-radius:50%;margin-right:6px;" />  
+          <span><strong>${escapeHTML(n.fromName || 'Someone')}</strong> ${escapeHTML(n.actionText || '')}</span>  
+        `;  
+        div.addEventListener("click", async () => {  
+          if (!n.seen) {  
+            await updateDoc(doc(db, "notifications", docSnap.id), { seen: true });  
+          }  
+          panel.style.display = "none";  
+          goToUserProfile(n.fromUid);  
+        });  
+        list.appendChild(div);  
+      });  
+  
+      // Badge  
+      if (unreadCount > 0) {  
+        countSpan.textContent = unreadCount;  
+        countSpan.style.display = "inline-block";  
+      } else {  
+        countSpan.textContent = "";  
+        countSpan.style.display = "none";  
+      }  
+    });  
+  }  
+  
+  async function markAllSeen(uid) {  
+    try {  
+      const qy = query(  
+        collection(db, "notifications"),  
+        where("toUid", "==", uid),  
+        where("seen", "==", false)  
+      );  
+      const snap = await getDocs(qy);  
+      const updates = snap.docs.map(docSnap => updateDoc(doc(db, "notifications", docSnap.id), { seen: true }));  
+      await Promise.all(updates);  
+      const countSpan = document.getElementById("notifCount");  
+      countSpan.style.display = "none";  
+      countSpan.textContent = "";  
+    } catch (err) {  
+      console.error("Error marking notifications as seen:", err);  
+    }  
+  }  
+  
+  /******************* Image Preview *******************/  
+  document.getElementById("image").addEventListener("change", (e) => {  
+    const file = e.target.files[0];  
+    if (file) {  
+      const reader = new FileReader();  
+      reader.onload = () => { previewContainer.innerHTML = `<img src="${reader.result}" alt="Preview" />`; };  
+      reader.readAsDataURL(file);  
+    } else previewContainer.innerHTML = "";  
+  });  
+  
+  /******************* Upload Moment *******************/  
+  postBtn.addEventListener('click', uploadMoment);  
+async function uploadMoment() {
+  const caption = document.getElementById("caption").value.trim();
+  const file = document.getElementById("image").files[0];
+  if (!caption || !file || !currentUser) { toast("Please add caption & image"); return; }
+
+  showLoader();
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const base64 = reader.result.split(',')[1];
+      const formData = new FormData();
+      formData.append("key", "2d981b1f08cce5ae0d82cafe34ed3cf1");
+      formData.append("image", base64);
+
+      const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if(!data?.data?.display_url) throw new Error("Image upload failed");
+
+      // Get current user info
+      const userSnap = await getDoc(doc(db, "users", currentUser.uid));
+      const { name, photo, friends } = userSnap.exists() 
+        ? userSnap.data() 
+        : { name: "Anonymous", photo: "https://i.ibb.co/bs1hZLX/avatar.png", friends: [] };
+
+      // 1️⃣ Add the moment
+      const momentRef = await addDoc(collection(db, "moments"), {
+        uid: currentUser.uid,
+        name,
+        profilePic: photo || "https://i.ibb.co/bs1hZLX/avatar.png",
+        caption,
+        imageUrl: data.data.display_url,
+        likes: [],
+        timestamp: serverTimestamp()
+      });
+
+      // 2️⃣ Notify friends (use subcollection `personal` under each friend's document)
+      if (friends && friends.length > 0) {
+        const notifPromises = friends.map(friendUid => {
+          const notifRef = collection(db, "notifications", friendUid, "personal");
+          return addDoc(notifRef, {
+            fromUid: currentUser.uid,
+            fromName: name,
+            fromPhoto: photo || "https://i.ibb.co/bs1hZLX/avatar.png",
+            momentId: momentRef.id,
+            actionText: "posted a new moment 📸",
+            timestamp: serverTimestamp(),
+            seen: false
+          });
+        });
+        await Promise.all(notifPromises);
+      }
+
+      document.getElementById("caption").value = "";
+      document.getElementById("image").value = "";
+      previewContainer.innerHTML = "";
+      toast("Your moment is live! 🎉", "success");
+
+    } catch (e) {
+      console.error(e);
+      toast("Failed to upload moment", "info");
+    } finally { hideLoader(); }
+  };
+  reader.readAsDataURL(file);
+}
+  /******************* Feed & Render *******************/  
+  function listenToMoments() {  
+    const qy = query(collection(db, "moments"), orderBy("timestamp", "desc"));  
+    onSnapshot(qy, (snap) => {  
+      momentsFeed.innerHTML = "";  
+      snap.forEach(docSnap => renderMoment(docSnap));  
+    });  
+  }  
+  
+  function renderMoment(docSnap){  
+    const data = docSnap.data();  
+    const id = docSnap.id;  
+    const div = document.createElement("div");  
+    div.className = "moment-card";  
+    div.id = `moment-${id}`;  
+    const isOwner = data.uid === currentUser?.uid;  
+  
+    div.innerHTML = `  
+      <button class="post-options" aria-haspopup="menu" aria-expanded="false" id="optsbtn-${id}">  
+        <i class="fa-solid fa-ellipsis-vertical"></i>  
+      </button>  
+      <div class="options-menu" id="options-${id}">  
+        ${isOwner ? `  
+        <button data-act="edit" data-id="${id}"><i class="fa-solid fa-pen"></i> Edit</button>  
+        <button data-act="delete" data-id="${id}"><i class="fa-solid fa-trash"></i> Delete</button>` : `  
+        <button data-act="copylink" data-id="${id}"><i class="fa-solid fa-link"></i> Copy link</button>`}  
+      </div>  
+      <div class="profile">  
+        <img src="${data.profilePic || 'https://i.ibb.co/bs1hZLX/avatar.png'}" alt="${data.name || 'User'}" style="cursor:pointer" data-goto="${data.uid}" />  
+        <div class="name">${escapeHTML(data.name || 'User')}</div>  
+      </div>  
+      <div class="caption">${escapeHTML(data.caption || '')}</div>  
+      <img class="post-img" src="${data.imageUrl}" alt="Moment image" />  
+      <div class="actions">  
+        <button class="action-btn like-btn" id="like-${id}" aria-pressed="false">  
+          <i class="fa-solid fa-heart"></i><span class="lktext"> Like</span>  
+        </button>  
+        <button class="action-btn" id="cmtbtn-${id}">  
+          <i class="fa-solid fa-comment"></i> Comment  
+        </button>  
+      </div>  
+      <div class="likers" id="likers-${id}"></div>  
+    `;  
+  
+    momentsFeed.appendChild(div);  
+  
+    div.querySelector(`[data-goto="${data.uid}"]`)?.addEventListener('click', () => goToUserProfile(data.uid));  
+  
+    const optsBtn = div.querySelector(`#optsbtn-${id}`);  
+    const menu = div.querySelector(`#options-${id}`);  
+    optsBtn.addEventListener('click', e=>{  
+      e.stopPropagation();  
+      const open = menu.style.display === "flex";  
+      document.querySelectorAll('.options-menu').forEach(m => m.style.display = "none");  
+      menu.style.display = open ? "none" : "flex";  
+    });  
+    menu.addEventListener('click', async (e)=>{  
+      const btn = e.target.closest('button'); if(!btn) return;  
+      const act = btn.dataset.act;  
+      if(act === 'edit') { await editMoment(id); menu.style.display="none"; }  
+      if(act === 'delete') { await deleteMoment(id); menu.style.display="none"; }  
+      if(act === 'copylink'){ await navigator.clipboard.writeText(location.origin + location.pathname + `#${id}`); toast("Link copied!", "success"); menu.style.display="none"; }  
+    });  
+    document.addEventListener('click', (evt)=>{ if(!div.contains(evt.target)) menu.style.display="none"; });  
+  
+    const likeBtn = div.querySelector(`#like-${id}`);  
+    likeBtn.addEventListener("click", () => toggleLike(id));  
+  
+    div.querySelector(`#cmtbtn-${id}`).addEventListener('click', ()=> openCommentModal(id));  
+  
+    listenToLikes(id, likeBtn);  
+  }  
+  
+  /******************* Likes *******************/  
+  async function toggleLike(id){  
+    if(!currentUser) return;  
+    const ref = doc(db, "moments", id);  
+    const snap = await getDoc(ref);  
+    if(!snap.exists()) return;  
+    const data = snap.data();  
+    const likes = data.likes || [];  
+    const already = likes.includes(currentUser.uid);  
+  
+    if (already) {  
+      await updateDoc(ref, { likes: arrayRemove(currentUser.uid) });  
+    } else {  
+      await updateDoc(ref, { likes: arrayUnion(currentUser.uid) });  
+  
+      const btn = document.getElementById(`like-${id}`);  
+      btn.style.transform = "scale(1.12)";  
+      setTimeout(()=> btn.style.transform = "scale(1)", 180);  
+      toast("You liked a post ❤️", "like");  
+  
+      if(data.uid !== currentUser.uid){  
+        const userSnap = await getDoc(doc(db, "users", currentUser.uid));  
+        const fromUser = userSnap.exists() ? { uid: currentUser.uid, name: userSnap.data().name, photo: userSnap.data().photo || null } : { uid: currentUser.uid, name:"User", photo:null };  
+        await addDoc(collection(db, "notifications"), {  
+          toUid: data.uid,  
+          fromUid: fromUser.uid,  
+          fromName: fromUser.name,  
+          fromPhoto: fromUser.photo || "https://i.ibb.co/bs1hZLX/avatar.png",  
+          momentId: id,  
+          actionText: "liked your moment ❤️",  
+          timestamp: serverTimestamp(),  
+          seen: false  
+        });  
+      }  
+    }  
+  }  
+  
+  function listenToLikes(postId, btn){  
+    const ref = doc(db, "moments", postId);  
+    onSnapshot(ref, async (snap) => {  
+      if(!snap.exists()) return;  
+      const data = snap.data();  
+      const likes = data.likes || [];  
+      const meLiked = likes.includes(currentUser?.uid);  
+      btn.classList.toggle("liked", meLiked);  
+      btn.setAttribute('aria-pressed', meLiked ? 'true' : 'false');  
+      btn.querySelector('.lktext').textContent = ` ${likes.length || ''} ${likes.length===0? 'Like' : likes.length===1? 'Like' : 'Likes'}`;  
+  
+      const likersDiv = document.getElementById(`likers-${postId}`);  
+      if (likes.length === 0) { likersDiv.textContent = ""; return; }  
+  
+      const firstTwo = likes.slice(0,2);  
+      const names = [];  
+      for (const uid of firstTwo){  
+        const userSnap = await getDoc(doc(db, "users", uid));  
+        if (userSnap.exists()) names.push(userSnap.data().name);  
+      }  
+      const others = likes.length - names.length;  
+      likersDiv.textContent = others>0 ? `❤️ ${names.join(", ")} and ${others} others` : `❤️ ${names.join(", ")}`;  
+    });  
+  }  
+  
+  /******************* Edit/Delete *******************/  
+  async function deleteMoment(id){  
+    if (!confirm("Delete this post?")) return;  
+    await deleteDoc(doc(db, "moments", id));  
+    document.getElementById(`moment-${id}`)?.remove();  
+    toast("Post deleted", "success");  
+  }  
+  
+  async function editMoment(id){  
+    const ref = doc(db, "moments", id);  
+    const snap = await getDoc(ref);  
+    const oldCaption = snap.data().caption || "";  
+    const newCaption = prompt("Edit caption:", oldCaption);  
+    if (newCaption !== null && newCaption.trim() !== "" && newCaption !== oldCaption){  
+      await updateDoc(ref, { caption: newCaption.trim() });  
+      document.querySelector(`#moment-${id} .caption`).innerText = newCaption.trim();  
+      toast("Caption updated", "success");  
+    }  
+  }  
+  
+  /******************* Comments *******************/  
+  async function openCommentModal(postId) {  
+    commentModal.style.display = "flex";  
+    modalComments.innerHTML = "";  
+    modalSend.dataset.postId = postId;  
+  
+    const qy = query(  
+      collection(db, "moments", postId, "comments"),  
+      orderBy("timestamp", "asc")  
+    );  
+    onSnapshot(qy, (snap) => {  
+      modalComments.innerHTML = "";  
+      snap.forEach(docSnap => {  
+        const c = docSnap.data();  
+        const div = document.createElement("div");  
+div.innerHTML = `  
+          <img src="${c.userPhoto || 'https://i.ibb.co/bs1hZLX/avatar.png'}"  
+               alt="${escapeHTML(c.userName || 'User')}"   
+               style="width:24px;height:24px;border-radius:50%;margin-right:6px;" />  
+          <span><strong>${escapeHTML(c.userName || 'User')}</strong>: ${escapeHTML(c.text || '')}</span>  
+        `;  
+modalComments.appendChild(div);  
+});  
+});  
+}  
+// Send Comment
+modalSend.addEventListener("click", async () => {
+  const text = modalInput.value.trim();
+  const postId = modalSend.dataset.postId;
+  if (!text || !currentUser || !postId) return;
+
+  const currentUserId = currentUser.uid;
+
+  // Get current user info
+  const userSnap = await getDoc(doc(db, "users", currentUserId));
+  const user = userSnap.exists()
+    ? userSnap.data()
+    : { name: "Anonymous", photo: "https://i.ibb.co/bs1hZLX/avatar.png" };
+
+  try {
+    // Add comment to Firestore (must include uid field)
+    await addDoc(collection(db, "moments", postId, "comments"), {
+      uid: currentUserId,  // 🔥 required by your rules
+      userName: user.name,
+      userPhoto: user.photo || "https://i.ibb.co/bs1hZLX/avatar.png",
+      text,
+      timestamp: serverTimestamp()
+    });
+
+    modalInput.value = "";
+    toast("Comment added 💬", "comment");
+
+    // Add notification for the post owner (if not commenting on own post)
+    const postRef = doc(db, "moments", postId);
+    const postSnap = await getDoc(postRef);
+    if (postSnap.exists() && postSnap.data().uid !== currentUserId) {
+      await addDoc(collection(db, "notifications"), {
+        toUid: postSnap.data().uid,
+        fromUid: currentUserId,
+        fromName: user.name,
+        fromPhoto: user.photo || "https://i.ibb.co/bs1hZLX/avatar.png",
+        momentId: postId,
+        actionText: "commented on your moment 💬",
+        timestamp: serverTimestamp(),
+        seen: false
+      });
+    }
+  } catch (err) {
+    console.error("Error adding comment:", err);
+    toast("Failed to add comment", "info");
+  }
+});
+/******************* Close Modal *******************/  
+closeModalBtn.addEventListener("click", () => {  
+commentModal.style.display = "none";  
+modalComments.innerHTML = "";  
+modalInput.value = "";  
+modalSend.dataset.postId = "";  
+});  
+  
+}); // DOMContentLoaded end  
+  
+</script>
+</body>
+</html>

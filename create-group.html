@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create Group - Student Chat</title>
+  <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f5f7fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      padding: 20px;
+      min-height: 100vh;
+      color: #333;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+    body.fade-out { opacity: 0; }
+
+    .container {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 450px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    h2, h3 { color: #1a3c72; text-align: center; }
+
+    /* Back button */
+    .back-btn {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      font-size: 22px;
+      color: #1a3c72;
+      cursor: pointer;
+      background: #e0e7ff;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s ease;
+    }
+    .back-btn:hover { background: #c7d2fe; }
+
+    input[type="text"], button {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+    }
+    input[type="file"] { display: none; }
+
+    .custom-file-upload {
+      display: block;
+      padding: 14px;
+      border-radius: 12px;
+      background: #1a3c72;
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+      margin: 10px 0;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    button {
+      background: #1a3c72;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover { background: #16509e; }
+
+    .friend-checkbox {
+      display: flex;
+      align-items: center;
+      margin: 6px 0;
+      background: #e0e7ff;
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .friend-checkbox input { margin-right: 12px; }
+    .friend-checkbox img {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      margin-right: 12px;
+      object-fit: cover;
+    }
+
+    img#groupPreview {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      margin: 10px auto;
+      display: block;
+      object-fit: cover;
+      border: 2px solid #1a3c72;
+    }
+
+    #cropModal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    #cropModal .modal-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      color: #000;
+      max-width: 90vw;
+      max-height: 90vh;
+    }
+    #cropModal img {
+      max-width: 100%;
+      max-height: 400px;
+      display: block;
+      margin-bottom: 10px;
+    }
+    #cropModal button { background: #1a3c72; color: #fff; }
+
+    #loadingSpinner {
+      text-align: center;
+      margin-top: 10px;
+      font-style: italic;
+      font-size: 15px;
+      color: #555;
+    }
+    .spinner {
+      border: 4px solid rgba(0, 0, 0, 0.1);
+      border-left-color: #1a3c72;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      animation: spin 1s linear infinite;
+      margin: 10px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="back-btn" id="backBtn"><i class="fas fa-arrow-left"></i></div>
+    <h2>Create New Group</h2>
+    <input type="text" id="groupName" placeholder="Group Name" />
+    <label for="groupPhoto" class="custom-file-upload">Choose Group Photo</label>
+    <input type="file" id="groupPhoto" accept="image/*" />
+    <img id="groupPreview" src="https://i.ibb.co/bs1hZLX/avatar.png" alt="Preview" />
+
+    <h3>Select Friends</h3>
+    <div id="loadingSpinner">
+      <div class="spinner"></div>
+      Loading friends...
+    </div>
+    <div id="friendsList"></div>
+
+    <button onclick="createGroup()">Create Group</button>
+  </div>
+
+  <!-- Crop Modal -->
+  <div id="cropModal">
+    <div class="modal-content">
+      <img id="cropImage" />
+      <button onclick="cropImage()">Crop & Save</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import Cropper from "https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.esm.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, serverTimestamp, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+      authDomain: "learnup-863f7.firebaseapp.com",
+      projectId: "learnup-863f7",
+      storageBucket: "learnup-863f7.appspot.com",
+      messagingSenderId: "873460589421",
+      appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth();
+
+    const groupPhotoInput = document.getElementById("groupPhoto");
+    const groupPreview = document.getElementById("groupPreview");
+    const cropModal = document.getElementById("cropModal");
+    const cropImage = document.getElementById("cropImage");
+    const friendsList = document.getElementById("friendsList");
+    const loadingSpinner = document.getElementById("loadingSpinner");
+    const backBtn = document.getElementById("backBtn");
+
+    let cropper;
+    let currentUser = null;
+
+    // Image cropper
+    groupPhotoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          cropImage.src = event.target.result;
+          cropModal.style.display = "flex";
+          if (cropper) cropper.destroy();
+          cropper = new Cropper(cropImage, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    window.cropImage = () => {
+      const canvas = cropper.getCroppedCanvas({ width: 300, height: 300 });
+      groupPreview.src = canvas.toDataURL("image/jpeg", 0.9);
+      cropModal.style.display = "none";
+    };
+
+    // Load friends from subcollection
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        const friendsRef = collection(db, "users", user.uid, "friends");
+
+        onSnapshot(friendsRef, (snapshot) => {
+          friendsList.innerHTML = "";
+          snapshot.forEach((docSnap) => {
+            const f = docSnap.data();
+            if (f.deleted || f.blocked) return;
+
+            const checkbox = document.createElement("div");
+            checkbox.className = "friend-checkbox";
+            checkbox.innerHTML = `
+              <input type="checkbox" value="${docSnap.id}" />
+              <img src="${f.photo || 'https://i.ibb.co/bs1hZLX/avatar.png'}" />
+              <span>${f.name || docSnap.id}</span>
+            `;
+            friendsList.appendChild(checkbox);
+          });
+          loadingSpinner.style.display = "none";
+        });
+      } else {
+        window.location.href = "register.html";
+      }
+    });
+
+    // Create group
+    window.createGroup = async function () {
+      const name = document.getElementById("groupName").value.trim();
+      const photo = groupPreview.src;
+      const checkboxes = document.querySelectorAll("#friendsList input[type=checkbox]");
+      const selectedMembers = Array.from(checkboxes).filter(c => c.checked).map(c => c.value);
+
+      if (!name || selectedMembers.length === 0) {
+        alert("Please enter a name and select members.");
+        return;
+      }
+
+      selectedMembers.push(currentUser.uid);
+      const groupId = `group_${Date.now()}`;
+
+      try {
+        await setDoc(doc(db, "groups", groupId), {
+          name: name,
+          photo: photo,
+          members: Array.from(new Set(selectedMembers)),
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
+        });
+
+        document.body.classList.add("fade-out");
+        setTimeout(() => {
+          window.location.href = `group-chat.html?groupId=${groupId}`;
+        }, 600);
+
+      } catch (error) {
+        console.error("Group creation failed:", error);
+        alert("Group creation failed: " + error.message);
+      }
+    };
+
+    // Back button with fade
+    backBtn.addEventListener("click", () => {
+      document.body.classList.add("fade-out");
+      setTimeout(() => {
+        window.location.href = "friends.html";
+      }, 600);
+    });
+  </script>
+</body>
+</html>

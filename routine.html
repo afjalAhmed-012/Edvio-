@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Edvio — Routines (PWA)</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* --- BASE & RESET --- */
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins', sans-serif; }
+    body { background: linear-gradient(135deg,#f5f7fa,#c3cfe2); color:#333; min-height:100vh; line-height:1.5; }
+
+    /* --- TOPBAR --- */
+    .topbar {
+      display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center;
+      padding:1rem 1.5rem; backdrop-filter: blur(15px);
+      background: rgba(255,255,255,0.7); border-bottom:1px solid rgba(200,200,200,0.3);
+      box-shadow:0 4px 12px rgba(0,0,0,0.05); position:sticky; top:0; z-index:100; border-radius:0 0 20px 20px;
+    }
+    .topbar .brand h1 { font-size:1.5rem; }
+    .topbar .brand p { font-size:0.85rem; color:#555; margin-top:3px; }
+
+    /* --- LAYOUT --- */
+    .layout { display:flex; gap:1.5rem; padding:2rem; flex-wrap:wrap; justify-content:center; }
+    .panel {
+      background: rgba(255,255,255,0.7); backdrop-filter: blur(15px);
+      border-radius:16px; padding:1.5rem;
+      box-shadow:0 8px 24px rgba(0,0,0,0.08); flex:1 1 400px; max-width:500px;
+      transition: transform 0.2s ease;
+    }
+    .panel:hover { transform:translateY(-3px); }
+
+    /* --- FORMS --- */
+    input, select { width:100%; padding:0.8rem 1rem; border-radius:10px; border:1px solid #ddd; margin-bottom:1rem; transition: all 0.3s ease; font-size:1rem; }
+    input:focus, select:focus { outline:none; border-color:#4f9cff; box-shadow:0 0 10px rgba(79,156,255,0.3); }
+    .btn { padding:0.8rem 1.2rem; border-radius:10px; border:none; transition:all 0.3s ease; font-size:1rem; }
+    .btn.primary { background:#4f9cff; color:#fff; }
+    .btn.primary:hover { background:#3a7ad6; transform:translateY(-2px); }
+
+    .row { display:flex; gap:0.8rem; flex-wrap:wrap; }
+    .row.gap { justify-content:flex-start; }
+
+    /* --- CHIPS --- */
+    .chip {
+      padding:0.5rem 1rem; border-radius:20px; border:1px solid #4f9cff;
+      background:#fff; color:#4f9cff; cursor:pointer; transition: all 0.3s ease; font-size:0.9rem;
+    }
+    .chip:hover { background:#4f9cff; color:#fff; }
+
+    /* --- LIST PANEL --- */
+    .list-container { max-height:65vh; overflow-y:auto; padding-top:1rem; }
+    .list-container::-webkit-scrollbar { width:6px; }
+    .list-container::-webkit-scrollbar-thumb { background:rgba(79,156,255,0.5); border-radius:3px; }
+
+    /* --- MODAL --- */
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,0.3); display:flex; justify-content:center; align-items:center; opacity:0; pointer-events:none; transition: all 0.3s ease; }
+    .modal[aria-hidden="false"] { opacity:1; pointer-events:auto; }
+    .modal-card { background: rgba(255,255,255,0.85); backdrop-filter: blur(25px); border-radius:16px; padding:2rem; width:90%; max-width:450px; box-shadow:0 12px 32px rgba(0,0,0,0.1); }
+    /* --- ROUTINE TAGS --- */
+.routine-item { 
+  display:flex; justify-content:space-between; align-items:center; 
+  padding:0.8rem 1rem; margin-bottom:0.8rem; border-radius:12px; 
+  background: rgba(255,255,255,0.85); box-shadow:0 2px 8px rgba(0,0,0,0.05); 
+  transition: all 0.2s ease; font-size:0.95rem; 
+}
+.routine-item:hover { transform: translateY(-2px); }
+
+.tag { padding:0.3rem 0.7rem; border-radius:12px; font-size:0.8rem; color:#fff; font-weight:500; }
+.priority-low { background:#8bc34a; }
+.priority-medium { background:#ff9800; }
+.priority-high { background:#f44336; }
+
+.category-study { background:#4f9cff; }
+.category-exercise { background:#9c27b0; }
+.category-spiritual { background:#3f51b5; }
+.category-work { background:#009688; }
+.category-other { background:#607d8b; }
+
+    /* --- MEDIA QUERIES --- */
+    @media (max-width:768px){
+      .layout { padding:1rem; }
+      .panel { flex:1 1 100%; max-width:100%; margin-bottom:1rem; }
+      input, select, .btn { font-size:1rem; padding:0.8rem; }
+      .chip { font-size:0.9rem; padding:0.5rem 0.8rem; }
+    }
+    @media (max-width:480px){
+      .topbar .brand h1 { font-size:1.3rem; }
+      .topbar .brand p { font-size:0.8rem; }
+      .btn { padding:0.7rem 1rem; font-size:0.95rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Edvio — Routine Maker</h1>
+      <p class="tag">Simple • Fast • Student friendly</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel form-panel">
+      <h2>Add a Routine</h2>
+      <form id="taskForm">
+        <input id="taskInput" placeholder="ex: Math practice (30 min)" required />
+        <div class="row">
+          <select id="daySelect">
+            <option>Everyday</option>
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+          <input id="timeInput" type="time" />
+        </div>
+        <div class="row">
+          <select id="prioritySelect">
+            <option value="low">Low priority</option>
+            <option value="medium" selected>Medium priority</option>
+            <option value="high">High priority</option>
+          </select>
+          <select id="categorySelect">
+            <option>Study</option><option>Exercise</option><option>Spiritual</option><option>Work</option><option>Other</option>
+          </select>
+        </div>
+        <div class="row gap">
+          <button type="submit" class="btn primary">Add Routine</button>
+          <button type="button" id="clearBtn" class="btn">Clear</button>
+        </div>
+      </form>
+      <hr />
+      <div class="quick">
+        <button id="todayFilter" class="chip">Today</button>
+        <button id="highFilter" class="chip">High Priority</button>
+        <button id="resetFilters" class="chip">Reset</button>
+      </div>
+    </aside>
+
+    <section class="panel list-panel">
+      <div class="toolbar">
+        <h2>Your Routines</h2>
+        <div class="muted" id="userStatus">Connecting...</div>
+      </div>
+      <div id="listContainer" class="list-container">
+        Loading...
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Edit Routine</h3>
+      <input id="editTask" />
+      <div class="row">
+        <select id="editDay"></select>
+        <input id="editTime" type="time" />
+      </div>
+      <div class="row">
+        <select id="editPriority"></select>
+        <select id="editCategory"></select>
+      </div>
+      <div class="row gap" style="margin-top:12px">
+        <button id="saveEdit" class="btn primary">Save</button>
+        <button id="cancelEdit" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+<script type="module">
+const listContainer = document.getElementById('listContainer');
+const taskForm = document.getElementById('taskForm');
+const taskInput = document.getElementById('taskInput');
+const daySelect = document.getElementById('daySelect');
+const timeInput = document.getElementById('timeInput');
+const prioritySelect = document.getElementById('prioritySelect');
+const categorySelect = document.getElementById('categorySelect');
+const clearBtn = document.getElementById('clearBtn');
+
+const todayFilterBtn = document.getElementById('todayFilter');
+const highFilterBtn = document.getElementById('highFilter');
+const resetFiltersBtn = document.getElementById('resetFilters');
+
+let routines = [];
+
+// --- DRAG & DROP VARIABLES ---
+let dragStartIndex;
+
+function dragStart(e) {
+  dragStartIndex = +this.getAttribute('data-index');
+}
+
+function dragOver(e) {
+  e.preventDefault();
+}
+
+function dragDrop() {
+  const dragEndIndex = +this.getAttribute('data-index');
+  swapRoutines(dragStartIndex, dragEndIndex);
+  renderRoutines();
+}
+
+function swapRoutines(fromIndex, toIndex) {
+  const temp = routines[fromIndex];
+  routines[fromIndex] = routines[toIndex];
+  routines[toIndex] = temp;
+}
+
+// --- RENDER ROUTINES ---
+function renderRoutines(filteredRoutines = null) {
+  const list = filteredRoutines || routines;
+  listContainer.innerHTML = '';
+  if (list.length === 0) {
+    listContainer.innerHTML = `<p style="text-align:center;color:#777;">No routines yet.</p>`;
+    return;
+  }
+
+  list.forEach((routine, index) => {
+    const div = document.createElement('div');
+    div.classList.add('routine-item');
+    div.setAttribute('draggable', true);
+    div.setAttribute('data-index', index);
+    div.innerHTML = `
+      <div>${routine.task} <br><small>${routine.day} ${routine.time ? '- ' + routine.time : ''}</small></div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+        <span class="tag priority-${routine.priority}">${routine.priority.charAt(0).toUpperCase() + routine.priority.slice(1)}</span>
+        <span class="tag category-${routine.category.toLowerCase()}">${routine.category}</span>
+      </div>
+    `;
+
+    // DRAG EVENTS
+    div.addEventListener('dragstart', dragStart);
+    div.addEventListener('dragover', dragOver);
+    div.addEventListener('drop', dragDrop);
+
+    listContainer.appendChild(div);
+  });
+}
+
+// --- FORM SUBMISSION ---
+taskForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const newRoutine = {
+    task: taskInput.value.trim(),
+    day: daySelect.value,
+    time: timeInput.value,
+    priority: prioritySelect.value,
+    category: categorySelect.value
+  };
+  if (!newRoutine.task) return;
+  routines.unshift(newRoutine);
+  renderRoutines();
+  taskForm.reset();
+});
+
+// --- CLEAR ROUTINES ---
+// --- CLEAR ROUTINES WITH CONFIRMATION ---
+clearBtn.addEventListener('click', () => {
+  if (routines.length === 0) return; // nothing to clear
+  const confirmed = confirm("⚠️ Are you sure? This will remove all routines.");
+  if (confirmed) {
+    routines = [];
+    renderRoutines();
+  }
+});
+// --- FILTERS ---
+todayFilterBtn.addEventListener('click', () => {
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const filtered = routines.filter(r => r.day === 'Everyday' || r.day === today);
+  renderRoutines(filtered);
+});
+
+highFilterBtn.addEventListener('click', () => {
+  const filtered = routines.filter(r => r.priority === 'high');
+  renderRoutines(filtered);
+});
+
+resetFiltersBtn.addEventListener('click', () => {
+  renderRoutines();
+});
+
+// --- INITIAL RENDER ---
+renderRoutines();
+</script>
+</body>
+</html>

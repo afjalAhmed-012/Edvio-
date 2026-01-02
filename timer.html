@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edvio Focus Timer</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; margin:0; padding:0; font-family: 'Poppins', sans-serif;}
+  body {
+    min-height: 100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background: linear-gradient(135deg, #1e3c72, #2a5298); color:#fff; transition:0.3s; padding:20px;
+  }
+  body.dark { background: linear-gradient(135deg, #0f0c29, #302b63); color:#eee;}
+  h1 { font-size:2rem; margin-bottom:5px; text-align:center; text-shadow:0 0 10px rgba(0,255,255,0.5);}
+  h2 { font-size:1.2rem; margin-bottom:5px; text-align:center; color:#00fff0;}
+  p#rewardMsg { text-align:center; margin-bottom:10px; font-weight:600; color:#00c9a7;}
+
+  .timer-wrapper { position:relative; width:250px; height:250px; margin:20px 0;}
+  svg { transform: rotate(-90deg); width:100%; height:100%;}
+  circle.bg { fill:none; stroke:#444; stroke-width:15; }
+  circle.progress { fill:none; stroke: url(#grad1); stroke-width:15; stroke-linecap:round;
+    stroke-dasharray:691; stroke-dashoffset:691; transition: stroke-dashoffset 1s linear; }
+
+  .time-display { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:2.5rem; font-weight:700; text-shadow:0 0 10px #00fff0; }
+
+  .controls { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:10px;}
+  .controls button { background: rgba(255,255,255,0.1); border:none; padding:10px 15px; border-radius:12px; font-size:0.9rem; font-weight:600; cursor:pointer; color:#00fff0; box-shadow:0 5px 15px rgba(0,255,255,0.2); transition:0.3s;}
+  .controls button:hover { background:#00fff0; color:#111; transform:translateY(-2px); box-shadow:0 10px 20px rgba(0,255,255,0.4);}
+  
+  .stats { margin-top:15px; width:100%; max-width:350px; background: rgba(255,255,255,0.1); padding:12px; border-radius:12px; text-align:center; box-shadow:0 0 15px rgba(0,255,255,0.3);}
+  .progress-bar { width:100%; background:#333; height:12px; border-radius:12px; overflow:hidden; margin:10px 0;}
+  .progress-fill { height:100%; width:0%; background: #00fff0; transition:width 0.5s;}
+  
+  .history { margin-top:15px; width:100%; max-width:350px; background: rgba(0,0,0,0.2); border-radius:12px; padding:12px;}
+  .history h3 { font-size:1rem; margin-bottom:8px; }
+  .history ul { list-style:none; max-height:120px; overflow-y:auto; font-size:0.9rem;}
+  .history li { padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.2);}
+  
+  .toggle-dark { position:absolute; top:20px; right:20px; font-size:1.5rem; cursor:pointer; color:#00fff0; }
+
+  /* 🔄 Spinner */
+  .spinner {
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top: 3px solid #00fff0;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    animation: spin 1s linear infinite;
+    margin: 10px auto;
+  }
+  @keyframes spin { 100% { transform: rotate(360deg);} }
+</style>
+</head>
+<body>
+
+<i class="fa-solid fa-moon toggle-dark"></i>
+<h1>⏰ Edvio Focus Timer</h1>
+<h2 id="status">💪 Focus Time!</h2>
+<p id="rewardMsg"></p>
+
+<div class="timer-wrapper">
+  <svg>
+    <defs>
+      <linearGradient id="grad1">
+        <stop offset="0%" stop-color="#00fff0"/>
+        <stop offset="100%" stop-color="#00c9a7"/>
+      </linearGradient>
+    </defs>
+    <circle class="bg" cx="125" cy="125" r="110"/>
+    <circle class="progress" cx="125" cy="125" r="110"/>
+  </svg>
+  <div class="time-display" id="time">25:00</div>
+</div>
+
+<div class="controls">
+  <button onclick="setPreset(25,5)">Pomodoro</button>
+  <button onclick="setPreset(50,10)">Long Focus</button>
+  <button onclick="setCustom()">Custom</button>
+  <button onclick="startTimer()">Start</button>
+  <button onclick="pauseTimer()">Pause</button>
+  <button onclick="resetTimer()">Reset</button>
+
+  
+</div>
+
+<div class="stats">
+  <p>🎯 Daily Target: <span id="target">180</span> mins</p>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <p>✅ Today: <span id="today">0</span> mins</p>
+  <p>📅 This Month: <span id="month">0</span> mins</p>
+  <p>🏆 Sessions: <span id="sessions">0</span> | Points: <span id="points">0</span></p>
+</div>
+
+<div class="history">
+  <h3>History (Today)</h3>
+  <div id="history-loading" class="spinner"></div>
+  <ul id="history-list"></ul>
+</div>
+
+<audio id="end-sound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+  import { getFirestore, collection, addDoc, query, where, getDocs, Timestamp, orderBy } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+
+  // 🔹 Replace with your Firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+    authDomain: "learnup-863f7.firebaseapp.com",
+    projectId: "learnup-863f7",
+    storageBucket: "learnup-863f7.appspot.com",
+    messagingSenderId: "873460589421",
+    appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let isRunning = false;
+  let timerInterval;
+  let isBreak = false;
+  let timeLeft = 25 * 60;
+  let sessionType = "Pomodoro"; 
+  let totalTime = 25 * 60;
+
+  let todayMinutes = 0;
+  let monthMinutes = 0;
+  let sessions = 0;
+  let points = 0;
+
+  const timerDisplay = document.getElementById("time");
+  const statusText = document.getElementById("status");
+  const rewardMsg = document.getElementById("rewardMsg");
+  const progressCircle = document.querySelector("circle.progress");
+  const historyList = document.getElementById("history-list");
+  const historyLoading = document.getElementById("history-loading");
+  const circumference = 2 * Math.PI * 110;
+  progressCircle.style.strokeDasharray = circumference;
+  progressCircle.style.strokeDashoffset = circumference;
+
+  function updateDisplay() {
+    const min = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const sec = String(timeLeft % 60).padStart(2, "0");
+    timerDisplay.textContent = `${min}:${sec}`;
+    const progress = circumference - (timeLeft / totalTime) * circumference;
+    progressCircle.style.strokeDashoffset = progress;
+  }
+
+  function setPreset(focus, brk) {
+    clearInterval(timerInterval);
+    isRunning = false;
+    isBreak = false;
+    timeLeft = focus * 60;
+    totalTime = focus * 60;
+    sessionType = "Pomodoro";
+    updateDisplay();
+    statusText.textContent = `💪 ${focus} min Focus Ready!`;
+  }
+
+  function setCustom() {
+    let mins = prompt("Enter custom focus minutes:", 30);
+    if (!mins) return;
+    clearInterval(timerInterval);
+    isRunning = false;
+    isBreak = false;
+    timeLeft = mins * 60;
+    totalTime = mins * 60;
+    sessionType = "Custom";
+    updateDisplay();
+    statusText.textContent = `💪 ${mins} min Custom Focus!`;
+  }
+
+  async function saveHistoryToFirebase(user, minutes, type) {
+    try {
+      await addDoc(collection(db, "users", user.uid, "history"), {
+        minutes: minutes,
+        type: type,
+        timestamp: Timestamp.now()
+      });
+    } catch (err) {
+      console.error("Error saving history:", err);
+    }
+  }
+
+  async function loadTodayHistory(user) {
+    try {
+      todayMinutes = 0;
+      monthMinutes = 0;
+      sessions = 0;
+      points = 0;
+      historyList.innerHTML = "";
+      historyLoading.style.display = "block";
+
+      let today = new Date();
+      today.setHours(0,0,0,0);
+      let tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+
+      const q = query(
+        collection(db, "users", user.uid, "history"),
+        where("timestamp", ">=", Timestamp.fromDate(today)),
+        where("timestamp", "<", Timestamp.fromDate(tomorrow)),
+        orderBy("timestamp", "asc")
+      );
+
+      const querySnapshot = await getDocs(q);
+      querySnapshot.forEach(doc => {
+        let data = doc.data();
+        let li = document.createElement("li");
+        li.textContent = `✔ ${data.minutes} min ${data.type}`;
+        historyList.appendChild(li);
+        todayMinutes += data.minutes;
+        monthMinutes += data.minutes;
+        sessions++;
+        points += 5;
+      });
+
+      document.getElementById("today").textContent = todayMinutes;
+      document.getElementById("month").textContent = monthMinutes;
+      document.getElementById("sessions").textContent = sessions;
+      document.getElementById("points").textContent = points;
+      document.getElementById("progress").style.width = Math.min((todayMinutes / 180) * 100, 100) + "%";
+
+    } catch (err) {
+      console.error("Error loading history:", err);
+    } finally {
+      historyLoading.style.display = "none";
+    }
+  }
+
+  function startTimer() {
+    if (isRunning) return;
+    isRunning = true;
+    timerInterval = setInterval(() => {
+      if (timeLeft > 0) {
+        timeLeft--;
+        updateDisplay();
+      } else {
+        clearInterval(timerInterval);
+        isRunning = false;
+        document.getElementById("end-sound").play();
+
+        if (!isBreak) {
+          let studiedMinutes = totalTime / 60;
+          todayMinutes += studiedMinutes;
+          monthMinutes += studiedMinutes;
+          sessions++;
+          points += 5;
+          document.getElementById("today").textContent = todayMinutes;
+          document.getElementById("month").textContent = monthMinutes;
+          document.getElementById("sessions").textContent = sessions;
+          document.getElementById("points").textContent = points;
+          document.getElementById("progress").style.width = Math.min((todayMinutes / 180) * 100, 100) + "%";
+          let li = document.createElement("li");
+          li.textContent = `✔ ${studiedMinutes} min ${sessionType}`;
+          historyList.appendChild(li);
+
+          rewardMsg.textContent = "🎉 +5 points!";
+          setTimeout(()=> rewardMsg.textContent="",3000);
+
+          // 🔹 Save in Firebase
+          if (auth.currentUser) {
+            saveHistoryToFirebase(auth.currentUser, studiedMinutes, sessionType);
+          }
+
+          alert("✅ Focus done! Time for break.");
+          isBreak = true;
+          timeLeft = 5 * 60;
+          totalTime = 5 * 60;
+          statusText.textContent = "🛌 Break Time!";
+        } else {
+          alert("⏳ Break over! Let's focus again.");
+          isBreak = false;
+          timeLeft = 25 * 60;
+          totalTime = 25 * 60;
+          statusText.textContent = "💪 Focus Time!";
+        }
+        updateDisplay();
+        startTimer();
+      }
+    }, 1000);
+  }
+
+  function pauseTimer() {
+    clearInterval(timerInterval);
+    isRunning = false;
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    isRunning = false;
+    isBreak = false;
+    timeLeft = 25 * 60;
+    totalTime = 25 * 60;
+    sessionType = "Pomodoro";
+    statusText.textContent = "💪 Focus Time!";
+    updateDisplay();
+  }
+
+  updateDisplay();
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      loadTodayHistory(user);
+    } else {
+      historyList.innerHTML = "<li>Please log in to see history.</li>";
+      historyLoading.style.display = "none";
+    }
+  });
+
+  document.querySelector(".toggle-dark").addEventListener("click", ()=> {
+    document.body.classList.toggle("dark");
+  });
+
+
+  window.startTimer = startTimer;
+  window.pauseTimer = pauseTimer;
+  window.resetTimer = resetTimer;
+  window.setPreset = setPreset;
+  window.setCustom = setCustom;
+</script>
+</body>
+</html>

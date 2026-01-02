@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Edvio</title>
+<link rel="icon" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Poppins',sans-serif;margin:0;padding:0;background:#f5f7fa;color:#333;}
+header, footer{background:#2575fc;color:white;text-align:center;padding:20px;}
+main{padding:50px;max-width:600px;margin:auto;}
+h1{color:#2575fc;margin-bottom:20px;}
+form{display:flex;flex-direction:column;gap:15px;}
+input, textarea{padding:12px;border-radius:8px;border:1px solid #ccc;font-size:1rem;}
+button{padding:12px;background:#25D366;color:white;border:none;border-radius:50px;font-weight:600;cursor:pointer;transition:0.3s;}
+button:hover{background:#1ebe5d;}
+</style>
+</head>
+<body>
+<header>
+  <h2>Contact Edvio</h2>
+</header>
+<main>
+  <h1>Chat with Us on WhatsApp</h1>
+  <form id="whatsappForm">
+    <input type="text" id="name" placeholder="Your Name" required>
+    <textarea id="message" placeholder="Your Message" rows="5" required></textarea>
+    <button type="submit">Send via WhatsApp</button>
+  </form>
+  <p style="margin-top:20px;">Or contact us directly at <a href="https://wa.me/8801727277403" target="_blank">WhatsApp</a></p>
+</main>
+<footer>
+  © 2025 Edvio – Made with 💙 in Bangladesh
+</footer>
+
+<script>
+document.getElementById("whatsappForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const message = document.getElementById("message").value.trim();
+  if(!name || !message){
+    alert("Please fill in all fields.");
+    return;
+  }
+const phone = "8801727277403"; // your WhatsApp number with country code
+const text = `Hello, my name is ${name}. ${message}`;
+const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+window.open(url, "_blank");
+  window.open(url, "_blank");
+});
+</script>
+</body>
+</html>

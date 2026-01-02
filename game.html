@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Chess</title>
+<style>
+  body { display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f0f0; }
+  #board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); }
+  .cell { width: 60px; height: 60px; display:flex; justify-content:center; align-items:center; font-size:32px; cursor:pointer; }
+  .white { background: #eee; }
+  .black { background: #999; }
+</style>
+</head>
+<body>
+
+<div id="board"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Chess Board Setup
+const boardEl = document.getElementById("board");
+const piecesUnicode = {
+  'wR':'♖','wN':'♘','wB':'♗','wQ':'♕','wK':'♔','wP':'♙',
+  'bR':'♜','bN':'♞','bB':'♝','bQ':'♛','bK':'♚','bP':'♟'
+};
+
+// Initial Positions
+let boardState = [
+  ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+  ['bP','bP','bP','bP','bP','bP','bP','bP'],
+  ['','','','','','','',''],
+  ['','','','','','','',''],
+  ['','','','','','','',''],
+  ['','','','','','','',''],
+  ['wP','wP','wP','wP','wP','wP','wP','wP'],
+  ['wR','wN','wB','wQ','wK','wB','wN','wR']
+];
+
+function renderBoard() {
+  boardEl.innerHTML = '';
+  for(let r=0; r<8; r++){
+    for(let c=0; c<8; c++){
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      cell.classList.add((r+c)%2===0?'white':'black');
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.textContent = piecesUnicode[boardState[r][c]] || '';
+      cell.addEventListener('click', ()=>cellClick(r,c));
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+let selected = null;
+function cellClick(r,c){
+  if(selected){
+    // Move piece (basic, no legality check yet)
+    boardState[r][c] = boardState[selected.r][selected.c];
+    boardState[selected.r][selected.c] = '';
+    selected = null;
+    renderBoard();
+    sendMoveToFirebase(r,c); // send move to Firestore
+  } else if(boardState[r][c]){
+    selected = {r,c};
+  }
+}
+
+// Firebase Game
+const gameId = 'demoGame';
+const gameRef = doc(db,'games',gameId);
+
+// Send move
+async function sendMoveToFirebase(r,c){
+  const move = {row:r, col:c, board: boardState};
+  await setDoc(gameRef, {moves: [move], turn:'black', status:'ongoing'});
+}
+
+// Listen for opponent move
+onSnapshot(gameRef, (docSnap)=>{
+  if(docSnap.exists()){
+    const data = docSnap.data();
+    const lastMove = data.moves[data.moves.length-1];
+    boardState = lastMove.board;
+    renderBoard();
+  }
+});
+
+renderBoard();
+</script>
+
+</body>
+</html>

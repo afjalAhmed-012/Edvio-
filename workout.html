@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Student Gym</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<style>
+  body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #f5f9ff; color: #002f6c; }
+  header {
+    background: linear-gradient(90deg, #0066cc, #0099ff);
+    color: white;
+    text-align: center;
+    padding: 1rem;
+    font-size: 1.5rem;
+    font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    position: relative;
+  }
+  .btn-back {
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    background: #007BFF;
+    border: none;
+    color: white;
+    padding: 6px 12px;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transition: background 0.3s ease;
+  }
+  .btn-back:hover {
+    background: #0056b3;
+  }
+  .container {
+    padding: 1rem;
+    max-width: 900px;
+    margin: auto;
+  }
+  .exercise-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+  }
+  .exercise-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: transform 0.3s ease;
+    cursor: pointer;
+  }
+  .exercise-card:hover {
+    transform: scale(1.05);
+  }
+  .exercise-card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+  }
+  .exercise-info {
+    padding: 1rem;
+  }
+  .timer-page {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    position: relative;
+    max-width: 700px;
+    margin: 2rem auto;
+  }
+  .video-timer {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(0, 123, 255, 0.85);
+    color: white;
+    font-size: 1.5rem;
+    padding: 8px 15px;
+    border-radius: 50px;
+    font-weight: bold;
+    transition: transform 0.3s ease, background 0.3s ease;
+  }
+  .video-timer.done {
+    background: rgba(0, 200, 0, 0.9);
+    transform: scale(1.2);
+  }
+  .btn {
+    background: #007BFF;
+    color: white;
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .btn:hover {
+    background: #0056b3;
+  }
+  footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.9rem;
+    background: #e6f0ff;
+    margin-top: 2rem;
+  }
+  .progress-container {
+    background: #ddd;
+    border-radius: 8px;
+    height: 20px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0;
+    text-align: center;
+    color: white;
+    font-size: 12px;
+    line-height: 20px;
+    white-space: nowrap;
+    transition: width 0.5s ease;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="btn-back" onclick="goToDashboard()"><i class="fas fa-home"></i> </button>
+  <i class="fas fa-dumbbell"></i> Student Gym
+</header>
+
+<!-- Main Page -->
+<div class="container" id="mainPage" style="display:none;">
+  <h2>Welcome, <span id="userName"></span></h2>
+
+  <h3>Daily Progress</h3>
+  <div class="progress-container">
+    <div class="progress-bar" id="dailyProgress">0%</div>
+  </div>
+  <p><span id="dailyMinutes">0</span> / 10 minutes</p>
+
+  <h3>Monthly Progress</h3>
+  <div class="progress-container">
+    <div class="progress-bar" id="monthlyProgress">0%</div>
+  </div>
+  <p><span id="monthlyMinutes">0</span> / 300 minutes</p>
+
+  <h2>Workouts for Students</h2>
+  <div class="exercise-grid">
+    <div class="exercise-card" onclick="openTimer('Push-ups', 30)">
+      <img src="push up.jpeg" alt="Push-ups" />
+      <div class="exercise-info"><h3>Push-ups</h3><p>Strengthen chest, shoulders, triceps.</p></div>
+    </div>
+    <div class="exercise-card" onclick="openTimer('Squats', 45)">
+      <img src="squat.jpeg" alt="Squats" />
+      <div class="exercise-info"><h3>Squats</h3><p>Great for legs & glutes.</p></div>
+    </div>
+    <div class="exercise-card" onclick="openTimer('Plank', 60)">
+      <img src="plank.png" alt="Plank" />
+      <div class="exercise-info"><h3>Plank</h3><p>Core strength & stability.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Timer Page -->
+<div class="timer-page" id="timerPage">
+  <button class="btn btn-back" onclick="goBack()"><i class="fas fa-arrow-left"></i> Back</button>
+  <h2 id="exerciseName" style="margin-top: 40px;"></h2>
+  <div style="position: relative; width: 100%; max-width: 600px; margin: auto;">
+    <video id="exerciseVideo" width="100%" height="340" controls autoplay muted>
+      <source id="videoSource" src="" type="video/mp4" />
+      Your browser does not support the video tag.
+    </video>
+    <div id="videoTimer" class="video-timer">0</div>
+  </div>
+</div>
+
+<footer>&copy; 2025 Student Gym | Stay Fit, Stay Smart</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, collection, addDoc, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+    authDomain: "learnup-863f7.firebaseapp.com",
+    projectId: "learnup-863f7",
+    storageBucket: "learnup-863f7.appspot.com",
+    messagingSenderId: "873460589421",
+    appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let currentUser = null;
+  let timerInterval;
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      // Redirect to your existing login page if not logged in
+      window.location.href = 'login1.html'; // Change to your login page URL
+      return;
+    }
+    currentUser = user;
+    document.getElementById("userName").innerText = user.displayName;
+    document.getElementById("mainPage").style.display = "block";
+    loadProgress();
+  });
+
+  function getProgressColor(percent) {
+    if (percent < 50) {
+      const r = 255;
+      const g = Math.round(78 + (204 - 78) * (percent / 50));
+      const b = Math.round(66 - 66 * (percent / 50));
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const r = Math.round(255 - (255 - 40) * ((percent - 50) / 50));
+      const g = Math.round(204 + (167 - 204) * ((percent - 50) / 50));
+      const b = 0;
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  function updateProgressBar(id, value, target) {
+    const percent = Math.min(100, (value / target) * 100);
+    const bar = document.getElementById(id);
+    bar.style.width = percent + "%";
+    bar.innerText = Math.floor(percent) + "%";
+    bar.style.background = getProgressColor(percent);
+  }
+
+  async function loadProgress() {
+    if (!currentUser) return;
+
+    const today = new Date().toISOString().split("T")[0];
+    const month = today.slice(0, 7);
+
+    let dailyTotalSeconds = 0;
+    let monthlyTotalSeconds = 0;
+
+    const q = query(collection(db, "workouts"), where("uid", "==", currentUser.uid));
+    const snap = await getDocs(q);
+
+    snap.forEach(doc => {
+      const data = doc.data();
+      const date = data.completedAt.split("T")[0];
+      if (date === today) dailyTotalSeconds += data.duration;
+      if (date.startsWith(month)) monthlyTotalSeconds += data.duration;
+    });
+
+    const dailyMinutes = dailyTotalSeconds / 60;
+    const monthlyMinutes = monthlyTotalSeconds / 60;
+
+    updateProgressBar("dailyProgress", dailyMinutes, 10);
+    updateProgressBar("monthlyProgress", monthlyMinutes, 300);
+
+    document.getElementById("dailyMinutes").innerText = dailyMinutes.toFixed(1);
+    document.getElementById("monthlyMinutes").innerText = monthlyMinutes.toFixed(1);
+  }
+
+  async function saveProgress(exercise, duration) {
+    if (!currentUser) return;
+    await addDoc(collection(db, "workouts"), {
+      uid: currentUser.uid,
+      exercise: exercise,
+      duration: duration,
+      completedAt: new Date().toISOString()
+    });
+    loadProgress();
+  }
+
+  window.openTimer = function(name, duration) {
+    document.getElementById('mainPage').style.display = 'none';
+    document.getElementById('timerPage').style.display = 'block';
+    document.getElementById('exerciseName').innerText = name;
+
+    let videoPath = '';
+    if (name === 'Push-ups') videoPath = "push up.mp4";
+    else if (name === 'Squats') videoPath = "squat.mp4";
+    else if (name === 'Plank') videoPath = "plank.mp4";
+
+    const videoSource = document.getElementById('videoSource');
+    videoSource.src = videoPath;
+
+    const videoEl = document.getElementById('exerciseVideo');
+    videoEl.load();
+    videoEl.play();
+
+    startCountdownOverlay(duration, name);
+  };
+
+  function startCountdownOverlay(seconds, exerciseName) {
+    let timeLeft = seconds;
+    const timerEl = document.getElementById('videoTimer');
+    timerEl.classList.remove('done');
+    timerEl.innerText = timeLeft;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.innerText = timeLeft;
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        timerEl.innerText = "✅ Done!";
+        timerEl.classList.add('done');
+        saveProgress(exerciseName, seconds);
+      }
+    }, 1000);
+  }
+
+  window.goBack = function() {
+    clearInterval(timerInterval);
+    const videoEl = document.getElementById('exerciseVideo');
+    videoEl.pause();
+    videoEl.currentTime = 0;
+
+    document.getElementById('mainPage').style.display = 'block';
+    document.getElementById('timerPage').style.display = 'none';
+  };
+
+  window.goToDashboard = function() {
+    // Redirect user to your dashboard page
+    window.location.href = 'dashboard.html'; // Change this URL to your dashboard page
+  };
+</script>
+</body>
+</html>

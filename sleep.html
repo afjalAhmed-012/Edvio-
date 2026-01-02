@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Edvio — Sleep Tracker (Responsive Dashboard)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<style>
+  :root{
+    --bg:#f6f9ff;
+    --card:#ffffff;
+    --accent:#1765f2;
+    --accent-2:#4bc0ff;
+    --muted:#6b7280;
+    --glass-border: rgba(23,101,242,0.10);
+    --glow: 0 10px 30px rgba(67,138,255,0.14);
+    --radius:14px;
+    --gutter:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    background: linear-gradient(180deg,#f3f8ff 0%, #eef6ff 100%);
+    color:#07204a;
+    padding:20px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;
+    justify-content:center;
+  }
+
+  .wrap{width:100%;max-width:1100px;padding:8px}
+
+  /* TOP BAR */
+  .top {
+    display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  }
+  .back {
+    display:inline-flex;align-items:center;gap:8px;
+    background:linear-gradient(180deg,var(--accent), var(--accent-2));
+    color:white;padding:10px 14px;border-radius:12px;text-decoration:none;
+    box-shadow: var(--glow);font-weight:700;border:0;
+    flex:0 0 auto;
+  }
+  .title {flex:1;min-width:0}
+  .title h1{margin:0;font-size:18px;color:var(--accent);letter-spacing:0.2px}
+  .title p{margin:2px 0 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* GRID DASHBOARD */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:var(--gutter);
+    align-items:start;
+  }
+
+  /* Adapt for tablets and phones */
+  @media (max-width:980px){
+    .grid{grid-template-columns: 1fr; }
+    .right {order:2}
+  }
+
+  /* CARDS */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow: 0 8px 28px rgba(10,20,50,0.06);
+    border:1px solid var(--glass-border);
+  }
+
+  /* MAIN LEFT */
+  .big {display:flex;flex-direction:column;gap:12px}
+
+  .statusRow{
+    display:flex;gap:12px;
+  }
+  .status{
+    flex:1;padding:12px;border-radius:12px;background:linear-gradient(180deg,#fff,#fbfdff);
+    border:1px solid rgba(10,35,120,0.03);
+    min-width:0;
+  }
+  .status small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+  .status .val{font-size:18px;font-weight:700;color:#07204a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Timer big */
+  .timer {
+    display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;border-radius:12px;
+    background: linear-gradient(135deg, rgba(23,101,242,0.06), rgba(75,192,255,0.03));
+    border:1px solid rgba(23,101,242,0.06);
+  }
+  .timer .time{font-size:36px;font-weight:800;color:var(--accent);letter-spacing:1px}
+  .timer .sub{color:var(--muted);font-size:13px;text-align:center}
+
+  /* controls responsive */
+  .controls{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:6px;flex-wrap:wrap}
+  .btn {
+    padding:12px 18px;border-radius:999px;border:0;font-weight:700;cursor:pointer;
+    box-shadow:0 8px 28px rgba(23,101,242,0.12);color:white;
+    transition:transform .16s ease, box-shadow .16s ease,opacity .12s ease;
+    display:inline-flex;gap:8px;align-items:center;justify-content:center;
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn-start{background:linear-gradient(90deg,var(--accent),var(--accent-2));min-width:110px}
+  .btn-stop{background:linear-gradient(90deg,#ff5f6d,#ff8e53);min-width:110px}
+  .btn-ghost{background:transparent;border:1px solid #e8f2ff;color:var(--accent);padding:10px 12px;border-radius:10px;font-weight:700}
+
+  .controls .smallBtn{min-width:90px;padding:10px 12px;border-radius:10px}
+
+  /* save panel */
+  .savePanel{display:none;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:#fff;border:1px solid #eef6ff}
+  .stars{display:flex;gap:6px}
+  .star{font-size:20px;color:#d1d5db;cursor:pointer;transition:color .12s}
+  .star.selected{color:var(--accent)}
+  .note{width:100%;padding:8px;border-radius:10px;border:1px solid #eef6ff;resize:vertical;font-family:inherit}
+
+  /* chart area */
+  .chartWrap{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  #weeklyChart{width:100%;height:150px;border-radius:8px;display:block}
+
+  /* records */
+  .records{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .recItem{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid #eef6ff;gap:12px}
+  .recItem .meta{font-size:13px;color:#21325e;min-width:0}
+  .recItem .small{font-size:12px;color:var(--muted)}
+
+  /* RIGHT (sidebar) */
+  .right .widget{margin-bottom:14px}
+  .tip{padding:12px;border-radius:12px;background:linear-gradient(180deg,#f7fcff,#ffffff);border:1px solid #e6f4ff}
+  .export{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+
+  footer{color:var(--muted);font-size:12px;margin-top:14px;text-align:center}
+
+/* small screens adjustments */
+@media (max-width:640px){
+  body{padding:12px}
+  .back{padding:8px 10px;font-size:14px}
+  .title h1{font-size:16px}
+  .timer .time{font-size:28px}
+  .statusRow{flex-direction:column}
+  .controls{gap:8px}
+  .btn{padding:10px 14px;font-size:14px}
+  #weeklyChart{height:120px}
+  .savePanel{padding:10px}
+  .card{padding:14px}
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="back" href="health.html"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+      <div class="title">
+        <h1>Sleep Tracker Pro</h1>
+        <p>White & Blue dashboard — responsive for phones & tablets</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: main -->
+      <div class="card big" id="mainCard">
+        <div class="statusRow" aria-hidden="false">
+          <div class="status" style="min-width:0">
+            <small>Current Session</small>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="flex:1;min-width:0">
+                <div class="val" id="sessionState">Idle</div>
+                <div style="color:var(--muted);font-size:13px;margin-top:6px" id="sessionTime">No active session</div>
+              </div>
+              <div style="width:120px;text-align:right">
+                <div class="val" id="todayTotal">0h 0m</div>
+                <small style="color:var(--muted);display:block">Today total</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="status">
+            <small>Weekly Average</small>
+            <div class="val" id="weeklyAvg">0h</div>
+            <div class="small" style="color:var(--muted);margin-top:6px" id="longTerm">0 sessions</div>
+          </div>
+        </div>
+
+        <div class="timer" aria-live="polite">
+          <div class="time" id="timerDisplay">00:00:00</div>
+          <div class="sub" id="timerSub">Press start when you sleep — stop to save</div>
+
+          <div class="controls" role="group" aria-label="timer controls">
+            <button id="startBtn" class="btn btn-start"><i class="fa-solid fa-play"></i> Start</button>
+            <button id="stopBtn" class="btn btn-stop" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+            <button id="discardBtn" class="btn-ghost smallBtn" title="Discard current session">Discard</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+          <div style="flex:1;min-width:220px" class="savePanel card" id="savePanel" aria-hidden="true">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+              <div style="min-width:0">
+                <div style="font-weight:800;color:#0a2b66" id="saveDuration">00:00:00</div>
+                <div style="font-size:13px;color:var(--muted)" id="saveRange">—</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:12px;color:var(--muted)">Rate sleep</div>
+                <div class="stars" id="stars">
+                  <i class="fa-solid fa-star star" data-value="1"></i>
+                  <i class="fa-solid fa-star star" data-value="2"></i>
+                  <i class="fa-solid fa-star star" data-value="3"></i>
+                  <i class="fa-solid fa-star star" data-value="4"></i>
+                  <i class="fa-solid fa-star star" data-value="5"></i>
+                </div>
+              </div>
+            </div>
+
+            <textarea id="note" class="note" rows="2" placeholder="Optional note (how you feel)"></textarea>
+
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button id="saveBtn" class="btn btn-start"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+              <button id="cancelSave" class="btn-ghost">Cancel</button>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:220px" class="card chartWrap">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>Last 7 days</strong>
+              <div style="font-size:13px;color:var(--muted)"><span id="weekRange"></span></div>
+            </div>
+            <canvas id="weeklyChart" role="img" aria-label="weekly sleep chart"></canvas>
+            <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:6px">
+              <div>Hours</div><div id="chartHint">Touch bars for details</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="records" id="recList" aria-live="polite"></div>
+      </div>
+
+      <!-- RIGHT: sidebar -->
+      <div class="right">
+        <div class="card widget tip">
+          <strong>Motivational Tip</strong>
+          <p id="tipText" style="margin-top:8px;color:#24407a">Sleep is the best meditation — try consistent bedtime.</p>
+        </div>
+
+        <div class="card widget">
+          <strong>Quick Actions</strong>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button id="quickNap" class="btn-ghost smallBtn">Quick Nap 20m</button>
+            <button id="quickSleep" class="btn-ghost smallBtn">Quick Sleep 90m</button>
+          </div>
+        </div>
+
+        <div class="card widget">
+          <strong>Export / Manage</strong>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+            <button id="exportCSV" class="btn-ghost smallBtn">Export CSV</button>
+            <button id="clearAll" class="btn-ghost smallBtn" title="Delete all sessions">Clear</button>
+          </div>
+          <div style="margin-top:10px;color:var(--muted);font-size:13px">
+            Data stored locally in your browser.
+          </div>
+        </div>
+
+        <footer style="margin-top:8px">© 2025 Edvio • Sleep Tracker Pro</footer>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===== Responsive Sleep Tracker Pro — local only ===== */
+const startBtn = document.getElementById('startBtn'), stopBtn = document.getElementById('stopBtn'), discardBtn = document.getElementById('discardBtn');
+const timerDisplay = document.getElementById('timerDisplay'), timerSub = document.getElementById('timerSub');
+const sessionState = document.getElementById('sessionState'), sessionTime = document.getElementById('sessionTime');
+const todayTotalEl = document.getElementById('todayTotal'), weeklyAvgEl = document.getElementById('weeklyAvg'), longTerm = document.getElementById('longTerm');
+const savePanel = document.getElementById('savePanel'), saveDuration = document.getElementById('saveDuration'), saveRange = document.getElementById('saveRange');
+const stars = Array.from(document.querySelectorAll('.star')), noteInput = document.getElementById('note');
+const saveBtn = document.getElementById('saveBtn'), cancelSave = document.getElementById('cancelSave');
+const recList = document.getElementById('recList'), tipText = document.getElementById('tipText');
+const exportCSV = document.getElementById('exportCSV'), clearAll = document.getElementById('clearAll');
+const quickNap = document.getElementById('quickNap'), quickSleep = document.getElementById('quickSleep');
+const weeklyChart = document.getElementById('weeklyChart'), weekRange = document.getElementById('weekRange');
+
+const TIPS = [
+  "Keep consistent bedtime — your brain loves routine.",
+  "Avoid screens 30 mins before bed for deeper sleep.",
+  "Short evening walks help you fall asleep faster.",
+  "Limit caffeine after 2 PM for better night rest.",
+  "A 20–90 min power nap can boost focus without grogginess."
+];
+
+let timerInterval = null;
+let startTime = null;
+let currentSession = null;
+const STORAGE_KEY = 'edvio_sleep_sessions_v1';
+
+function loadSessions(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }catch(e){ return []; }
+}
+function saveSessions(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+function formatHMS(ms){
+  const s = Math.floor(ms/1000);
+  const hrs = Math.floor(s/3600), mins = Math.floor((s%3600)/60), secs = s%60;
+  return `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+}
+function formatHMShort(secTotal){
+  const hrs = Math.floor(secTotal/3600), mins = Math.floor((secTotal%3600)/60);
+  return `${hrs}h ${mins}m`;
+}
+
+function startSession(){
+  startTime = Date.now();
+  currentSession = {start: startTime};
+  timerDisplay.textContent = '00:00:00';
+  timerSub.textContent = 'Session started — sleep well';
+  sessionState.textContent = 'Sleeping';
+  sessionTime.textContent = new Date(startTime).toLocaleString();
+  startBtn.disabled = true; stopBtn.disabled = false; discardBtn.disabled = false;
+  timerInterval = setInterval(()=>{
+    const elapsed = Date.now() - startTime;
+    timerDisplay.textContent = formatHMS(elapsed);
+  },1000);
+}
+
+function stopSession(){
+  if(!startTime) return;
+  clearInterval(timerInterval);
+  const end = Date.now();
+  const durationMs = end - startTime;
+  const durationSec = Math.floor(durationMs/1000);
+  currentSession.end = end;
+  currentSession.durationSec = durationSec;
+  saveDuration.textContent = formatHMS(durationMs);
+  saveRange.textContent = `${new Date(startTime).toLocaleString()} → ${new Date(end).toLocaleString()}`;
+  savePanel.style.display = 'flex'; savePanel.setAttribute('aria-hidden','false');
+  noteInput.value = '';
+  stars.forEach(s=>s.classList.remove('selected'));
+  timerSub.textContent = 'Stopped — review and save';
+  sessionState.textContent = 'Stopped';
+  startBtn.disabled = false; stopBtn.disabled = true;
+  startTime = null;
+}
+
+function discardSession(){
+  clearInterval(timerInterval);
+  startTime = null;
+  currentSession = null;
+  timerDisplay.textContent = '00:00:00';
+  timerSub.textContent = 'Session discarded';
+  sessionState.textContent = 'Idle';
+  sessionTime.textContent = 'No active session';
+  startBtn.disabled = false; stopBtn.disabled = true; discardBtn.disabled = true;
+  savePanel.style.display = 'none'; savePanel.setAttribute('aria-hidden','true');
+}
+
+function commitSave(){
+  if(!currentSession && !document.getElementById('saveDuration')) {
+    // create session object from visible saveDuration (we stored currentSession earlier)
+  }
+  const sessions = loadSessions();
+  const quality = parseInt(document.querySelector('.star.selected')?.dataset?.value || '0');
+  const note = noteInput.value.trim();
+  const s = {
+    start: currentSession?.start || Date.now() - (parseHMS(saveDuration.textContent) * 1000),
+    end: currentSession?.end || Date.now(),
+    durationSec: currentSession?.durationSec || parseHMS(saveDuration.textContent),
+    date: new Date().toISOString(),
+    quality, note
+  };
+  sessions.push(s);
+  saveSessions(sessions);
+  currentSession = null;
+  savePanel.style.display = 'none'; savePanel.setAttribute('aria-hidden','true');
+  timerSub.textContent = 'Saved ✓';
+  refreshUI();
+}
+
+function parseHMS(hms){
+  // hms "HH:MM:SS" -> seconds
+  const parts = (hms||'00:00:00').split(':').map(p=>parseInt(p)||0);
+  return parts[0]*3600 + parts[1]*60 + parts[2];
+}
+
+function cancelSaveAction(){
+  savePanel.style.display = 'none'; 
+  savePanel.setAttribute('aria-hidden','true');
+  timerSub.textContent = 'Save canceled';
+  currentSession = null;
+  timerDisplay.textContent = '00:00:00';
+  sessionState.textContent = 'Idle';
+  sessionTime.textContent = 'No active session';
+}
+
+function refreshUI(){
+  const sessions = loadSessions();
+  // week days
+  const now = new Date();
+  const weekDays = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
+    const key = d.toISOString().slice(0,10);
+    weekDays.push({key,label:d.toLocaleDateString(undefined,{weekday:'short'}), totalSec:0});
+  }
+  sessions.forEach(s=>{
+    const d = new Date(s.start); const key = d.toISOString().slice(0,10);
+    const w = weekDays.find(wd=>wd.key===key);
+    if(w) w.totalSec += (s.durationSec || 0);
+  });
+
+  const todayKey = new Date().toISOString().slice(0,10);
+  const todayTotalSec = weekDays.find(w=>w.key===todayKey)?.totalSec || 0;
+  todayTotalEl.textContent = formatHMShort(todayTotalSec);
+
+  const avgSec = weekDays.reduce((a,b)=>a+b.totalSec,0) / 7;
+  weeklyAvgEl.textContent = (Math.round(avgSec/3600 * 10)/10) + 'h';
+  longTerm.textContent = `${sessions.length} sessions`;
+
+  // recent records (last 4)
+  const last = sessions.slice(-4).reverse();
+  recList.innerHTML = '';
+  if(last.length===0){
+    const p = document.createElement('div'); p.className='recItem'; p.innerHTML = '<div class="meta">No records yet</div><div class="small">Start sleeping to create records</div>'; recList.appendChild(p);
+  } else {
+    last.forEach(s=>{
+      const el = document.createElement('div'); el.className='recItem';
+      const left = document.createElement('div'); left.className='meta'; left.innerHTML = `<div style="font-weight:700">${formatHMShort(s.durationSec)}</div><div class="small">${new Date(s.start).toLocaleString()}</div>`;
+      const right = document.createElement('div'); right.style.textAlign='right'; right.innerHTML = `<div style="font-weight:700">${s.quality? '★'.repeat(s.quality):'—'}</div><div class="small">${s.note? (s.note.length>40? s.note.slice(0,40)+'…': s.note):'No note'}</div>`;
+      el.appendChild(left); el.appendChild(right);
+      recList.appendChild(el);
+    });
+  }
+
+  tipText.textContent = TIPS[Math.floor(Math.random()*TIPS.length)];
+
+  drawChart(weekDays);
+}
+
+// draw responsive bar chart using canvas size
+function drawChart(days){
+  const ctx = weeklyChart.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = weeklyChart.clientWidth;
+  const h = weeklyChart.clientHeight;
+  weeklyChart.width = Math.max(300, w * dpr);
+  weeklyChart.height = Math.max(120, h * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+
+  const padding = 12;
+  const maxHours = Math.max(6, ...days.map(d=>d.totalSec/3600));
+  const barAreaW = w - padding*2;
+  const barW = Math.max(18, (barAreaW / days.length) * 0.6);
+  const gap = (barAreaW - (barW * days.length)) / (days.length - 1 || 1);
+
+  ctx.textAlign = 'center';
+  ctx.font = '12px Inter, sans-serif';
+
+  days.forEach((d,i)=>{
+    const x = padding + i*(barW+gap);
+    const hours = d.totalSec/3600;
+    const ratio = Math.min(1, hours / maxHours);
+    const barH = (h - 36) * ratio;
+    const by = h - 18 - barH;
+
+    // gradient
+    const grad = ctx.createLinearGradient(0, by, 0, by + barH);
+    grad.addColorStop(0, 'rgba(67,138,255,0.95)');
+    grad.addColorStop(1, 'rgba(75,192,255,0.8)');
+    ctx.fillStyle = grad;
+
+    // rounded rect
+    roundRect(ctx, x, by, barW, barH, 6);
+    ctx.fill();
+
+    // label
+    ctx.fillStyle = '#27407a';
+    ctx.fillText(d.label, x + barW/2, h - 4);
+
+// value above
+    ctx.fillStyle = '#09305a';
+    ctx.fillText((Math.round(hours*10)/10)+'h', x + barW/2, Math.max(10, by - 6));
+  });
+
+  weekRange.textContent = `${days[0].key} → ${days[days.length-1].key}`;
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  if(h<=0) return;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* stars */
+stars.forEach(s=>{
+  s.addEventListener('click', ()=> {
+    const v = parseInt(s.dataset.value);
+    stars.forEach(x=> x.classList.toggle('selected', parseInt(x.dataset.value) <= v));
+  });
+});
+
+/* quick actions */
+quickNap.addEventListener('click', ()=>{
+  const now = Date.now();
+  const session = {start: now - 20*60*1000, end: now, durationSec: 20*60, date: new Date(now-20*60*1000).toISOString(), quality:3, note:'Quick nap'};
+  const arr = loadSessions(); arr.push(session); saveSessions(arr); refreshUI();
+});
+quickSleep.addEventListener('click', ()=>{
+  const now = Date.now();
+  const session = {start: now - 90*60*1000, end: now, durationSec: 90*60, date: new Date(now-90*60*1000).toISOString(), quality:4, note:'Quick sleep'};
+  const arr = loadSessions(); arr.push(session); saveSessions(arr); refreshUI();
+});
+
+/* export / clear */
+exportCSV.addEventListener('click', ()=>{
+  const s = loadSessions();
+  const rows = [['start','end','durationSec','quality','note']];
+  s.forEach(r => rows.push([r.start, r.end, r.durationSec, r.quality||'', (r.note||'').replace(/"/g,'""')]));
+  const csv = rows.map(r=> r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='edvio-sleep-sessions.csv'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+clearAll.addEventListener('click', ()=>{
+  if(!confirm('Delete all sleep sessions? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  refreshUI();
+});
+
+/* save / cancel */
+saveBtn.addEventListener('click', ()=>{
+  // ensure we have currentSession info; if not, we'll read saveDuration as fallback (rare)
+  if(!currentSession){
+    // reconstruct a session using displayed saveDuration
+    // note: this is fallback; normally currentSession is set on stopSession
+    currentSession = {start: Date.now() - parseHMS(saveDuration.textContent), end: Date.now(), durationSec: parseHMS(saveDuration.textContent)};
+  }
+  const quality = parseInt(document.querySelector('.star.selected')?.dataset?.value || '0');
+  const note = noteInput.value.trim();
+  const s = {
+    start: currentSession.start,
+    end: currentSession.end,
+    durationSec: currentSession.durationSec,
+    date: new Date(currentSession.start).toISOString(),
+    quality, note
+  };
+  const arr = loadSessions(); arr.push(s); saveSessions(arr); currentSession=null;
+  savePanel.style.display='none'; savePanel.setAttribute('aria-hidden','true');
+  timerSub.textContent = 'Saved ✓';
+  refreshUI();
+});
+cancelSave.addEventListener('click', cancelSaveAction);
+
+/* start / stop / discard */
+startBtn.addEventListener('click', ()=> startSession());
+stopBtn.addEventListener('click', ()=> stopSession());
+discardBtn.addEventListener('click', ()=> discardSession());
+
+/* keyboard quick toggle */
+document.addEventListener('keydown', (e)=> {
+  if(e.code==='Space'){
+    e.preventDefault();
+    if(!startBtn.disabled) startBtn.click();
+    else if(!stopBtn.disabled) stopBtn.click();
+  }
+});
+
+/* redraw chart on resize for responsiveness */
+let resizeTimer;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=> drawChartFromSessions(), 120);
+});
+
+function drawChartFromSessions(){ 
+  const sessions = loadSessions();
+  const weekDays = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
+    const key = d.toISOString().slice(0,10);
+    weekDays.push({key,label:d.toLocaleDateString(undefined,{weekday:'short'}), totalSec:0});
+  }
+  sessions.forEach(s=>{
+    const d = new Date(s.start); const key = d.toISOString().slice(0,10);
+    const w = weekDays.find(wd=>wd.key===key);
+    if(w) w.totalSec += (s.durationSec || 0);
+  });
+  drawChart(weekDays);
+}
+
+/* initial */
+refreshUI();
+</script>
+</body>
+</html>

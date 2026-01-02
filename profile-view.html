@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">  
+<head>  
+  <meta charset="UTF-8"/>  
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>  
+  <title>Profile Preview</title>  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>  
+  <style>  
+    body { margin:0; font-family: 'Segoe UI',sans-serif; background:linear-gradient(to right,#3b82f6,#6366f1); color:#fff; }  
+    header { background:rgba(0,0,0,0.4); padding:10px 20px; text-align:center; font-size:24px; position:sticky; top:0; z-index:100;}  
+    .profile-header { text-align:center; padding:20px; }  
+    .profile-header img { width:120px; height:120px; border-radius:50%; border:3px solid #fff; object-fit:cover; }  
+    .profile-header h2 { margin-top:10px; }  
+    .tabs { display:flex; justify-content:center; gap:15px; margin:20px 0; }  
+    .tabs button { background:none; border:none; color:#fff; padding:10px 15px; font-size:16px; cursor:pointer; border-bottom:3px solid transparent; }  
+    .tabs button.active { font-weight:bold; border-color:#facc15; }  
+    .content-tab { display:none; padding:0 20px 30px; max-width:600px; margin:0 auto; }  
+    .content-tab.active { display:block; }  
+    .post { background:rgba(255,255,255,0.1); margin:15px 0; padding:15px; border-radius:12px; }  
+    .post strong { white-space:pre-wrap; word-wrap:break-word; }  
+    .post-img { width:100%; max-height:400px; object-fit:cover; border-radius:10px; margin-top:10px; }  
+    .post-actions { display:flex; align-items:center; gap:20px; margin-top:12px; }  
+    .post-actions i { cursor:pointer; color:#facc15; font-size:20px; }  
+    .likes-count { font-size:14px; user-select:none; margin-left:6px; }  
+  </style>  
+</head>  
+<body>  
+
+<div id="loadingScreen" style="
+  position:fixed; inset:0; background:#1e1e2f; color:white; display:flex; align-items:center; justify-content:center; z-index:10000; font-size:20px; font-weight:bold;">
+  <div>
+    <i class="fa fa-spinner fa-spin" style="font-size:24px;"></i><br/>
+    Loading Profile...
+  </div>
+</div>
+
+<header id="headerName">User</header>  
+<div class="profile-header">  
+  <img id="userPhoto" src="" alt="User Photo"/>  
+  <h2 id="userName"></h2>  
+</div>  
+<div class="tabs">  
+  <button class="active" onclick="showTab('posts')">Posts</button>  
+  <button onclick="showTab('about')">About</button>  
+  <button onclick="showTab('photos')">Photos</button>  
+</div>  
+<div id="posts" class="content-tab active"></div>  
+<div id="about" class="content-tab"><div class="about-box" id="aboutContent"></div></div>  
+<div id="photos" class="content-tab"><div id="photosContent"></div></div>  
+
+<script type="module">  
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";  
+import { getFirestore, collection, query, where, onSnapshot, updateDoc, doc, arrayUnion, arrayRemove, getDoc } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";  
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";  
+  
+const app = initializeApp({ 
+  apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+  authDomain: "learnup-863f7.firebaseapp.com",
+  projectId: "learnup-863f7",
+  storageBucket: "learnup-863f7.appspot.com",
+  messagingSenderId: "873460589421",
+  appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+});  
+
+const db = getFirestore(app), auth = getAuth();  
+const uid = new URLSearchParams(location.search).get("uid");  
+const postsDiv = document.getElementById("posts"), photosDiv = document.getElementById("photosContent");  
+const headerName = document.getElementById("headerName"), userPhoto = document.getElementById("userPhoto"), userName = document.getElementById("userName"), aboutContent = document.getElementById("aboutContent");  
+let currentUser = null;  
+
+function showTab(name){  
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));  
+  document.querySelectorAll(".content-tab").forEach(c=>c.classList.remove("active"));  
+  document.querySelector(`.tabs button[onclick*="${name}"]`).classList.add("active");  
+  document.getElementById(name).classList.add("active");  
+}  
+  
+async function toggleLike(postId, likes, spanEl, iconEl){  
+  if(!currentUser) return;  
+  const ref = doc(db,"moments",postId);  
+  const liked = likes.includes(currentUser.uid);  
+  iconEl.classList.toggle("fa-solid",!liked);  
+  iconEl.classList.toggle("fa-regular",liked);  
+  spanEl.textContent = liked ? likes.length-1 : likes.length+1;  
+  await updateDoc(ref, {  
+    likes: liked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)  
+  });  
+}  
+  
+function escapeHtml(t){  
+  return t.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'" :'&#39;'})[m]);  
+}  
+  
+function renderPosts(docs){  
+  postsDiv.innerHTML = "";  
+  photosDiv.innerHTML = "";  
+  docs.forEach(ds => {  
+    const d = ds.data(), id = ds.id;  
+    const likes = d.likes || [];  
+    const liked = currentUser && likes.includes(currentUser.uid);  
+    const post = document.createElement("div");  
+    post.className = "post";  
+    post.innerHTML = `  
+      <strong>${escapeHtml(d.caption || "")}</strong>  
+      ${d.imageUrl ? `<img src="${d.imageUrl}" class="post-img"/>` : ""}  
+      <div class="post-actions">  
+        <div style="display:flex;align-items:center;gap:5px;">  
+          <i class="${liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>  
+          <span class="likes-count">${likes.length}</span>  
+        </div>  
+      </div>`;  
+    const likeIcon = post.querySelector(".fa-heart"), likeCount = post.querySelector(".likes-count");  
+    likeIcon.addEventListener("click", () => toggleLike(id, likes, likeCount, likeIcon));  
+    postsDiv.appendChild(post);  
+    if(d.imageUrl) photosDiv.innerHTML += `<img src="${d.imageUrl}" class="post-img"/>`;  
+  });  
+}  
+
+// ✅ Hide loading after auth check
+let authHandled = false;
+
+onAuthStateChanged(auth, user => {
+  if (authHandled) return;
+  authHandled = true;
+  document.getElementById("loadingScreen").style.display = "none";
+
+  if (!user) return location.href = "login1.html";
+  currentUser = user;
+
+  if (!uid || uid === user.uid) {
+    if (!location.href.includes("profile.html")) {
+      location.href = "profile.html";
+      return;
+    }
+  }
+
+  getDoc(doc(db, "users", uid)).then(s => {
+    if (s.exists()) {
+      const data = s.data();
+      userPhoto.src = data.photo || "";
+      userName.textContent = data.name || "User";
+      headerName.textContent = data.name || "User";
+      aboutContent.innerHTML = `
+        <p><strong>Email:</strong> ${data.email || "Not set"}</p>
+        <p><strong>Phone:</strong> ${data.phone || "Not set"}</p>
+        <p><strong>Education:</strong> ${data.education || "Not set"}</p>
+      `;
+    }
+  });
+
+  const q = query(collection(db, "moments"), where("uid", "==", uid));
+  onSnapshot(q, snap => renderPosts(snap.docs));
+});
+
+window.showTab = showTab;
+</script>  
+</body>  
+</html>

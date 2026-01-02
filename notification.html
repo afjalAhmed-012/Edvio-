@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body{font-family:'Poppins',sans-serif;background:#f4faff;margin:0;padding:0;}
+header{background:#007bff;color:white;padding:15px;display:flex;align-items:center;gap:10px;}
+header i{cursor:pointer;}
+.container{padding:15px;}
+.notification{background:white;padding:12px;margin-bottom:12px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.1);border-left:5px solid #007bff;transition:0.3s;display:flex;align-items:center;gap:10px;cursor:pointer;position:relative;}
+.notification.unseen{background:#e8f0ff;}
+.notification img{width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.notif-content{flex:1;}
+.notif-content h4{margin:0 0 5px 0;font-size:16px;}
+.notif-content p{margin:0;font-size:14px;color:#333;}
+.time{font-size:12px;color:gray;margin-top:3px;}
+.badge-new{position:absolute;top:8px;right:8px;background:#007bff;color:white;font-size:11px;padding:2px 6px;border-radius:12px;font-weight:600;}
+</style>
+</head>
+<body>
+<header>
+  <i class="fa fa-arrow-left" id="backBtn"></i>
+  <div style="font-weight:600;">Notifications</div>
+</header>
+
+<div class="container" id="notificationsList">
+  <p style="color:gray;">Loading notifications...</p>
+</div>
+ 
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+import { 
+  getFirestore, collection, onSnapshot, doc, getDoc, updateDoc, deleteDoc 
+} from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+  authDomain: "learnup-863f7.firebaseapp.com",
+  projectId: "learnup-863f7",
+  storageBucket: "learnup-863f7.appspot.com",
+  messagingSenderId: "873460589421",
+  appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const notificationsList = document.getElementById("notificationsList");
+
+let userId = null;
+const senderCache = {};
+async function getSenderInfo(uid){
+  if(senderCache[uid]) return senderCache[uid];
+  const snap = await getDoc(doc(db,"users",uid));
+  if(snap.exists()){
+    senderCache[uid] = snap.data();
+    return senderCache[uid];
+  }
+  return { name:"Someone", photo:"https://i.ibb.co/bs1hZLX/avatar.png" };
+}
+
+function renderAll(allNotifs){
+  notificationsList.innerHTML = "";
+  if(allNotifs.length === 0){
+    notificationsList.innerHTML = `<p style="color:gray;">No notifications yet.</p>`;
+    return;
+  }
+  allNotifs.sort((a,b)=> b.timestamp - a.timestamp);
+
+  for(const notif of allNotifs){
+    const div = document.createElement("div");
+    div.className = "notification";
+    if(!notif.seen) div.classList.add("unseen");
+
+    div.innerHTML = `
+      <img src="${notif.sender.photo}" alt="profile">
+      <div class="notif-content">
+        <h4>${notif.title || (notif.type==="chat"?"New Message":"Notification")}</h4>
+        <p><strong>${notif.sender.name}:</strong> ${notif.message || notif.actionText || ""}</p>
+        <div class="time">${notif.timestamp.toLocaleString()}</div>
+      </div>
+      ${!notif.seen ? '<span class="badge-new">NEW</span>' : ""}
+    `;
+
+    div.onclick = async ()=>{
+      if(notif.type==="chat" && notif.chatWith){
+        window.location.href = `chat.html?uid=${notif.chatWith}`;
+      } else if(notif.link){
+        window.location.href = notif.link;
+      }
+      if(notif.id && notif.collection==="notifications" && !notif.seen){
+        await updateDoc(doc(db,"notifications",notif.id),{seen:true});
+      }
+    };
+    notificationsList.appendChild(div);
+  }
+}
+
+function listenNotifications(){
+  const notifRef = collection(db,"notifications");
+  const lastMsgRef = collection(db,"lastMessages");
+
+  let notifArray = [];
+  let msgArray = [];
+
+  // --- normal notifications ---
+  onSnapshot(notifRef, async snap=>{
+    if(!userId) return;
+    const now = new Date();
+    const arr = [];
+    for(const docSnap of snap.docs){
+      const data = docSnap.data();
+      const ts = data.timestamp?.toDate?.() || new Date();
+      if((now - ts) > 1000*60*60*24*2){ // auto delete after 2 days
+        await deleteDoc(doc(db,"notifications",docSnap.id));
+        continue;
+      }
+      if(data.toUid === userId){
+        const sender = data.fromUid ? await getSenderInfo(data.fromUid) : {name:"Someone",photo:"https://i.ibb.co/bs1hZLX/avatar.png"};
+        arr.push({...data,id:docSnap.id,collection:"notifications",sender,timestamp:ts});
+      }
+    }
+    notifArray = arr;
+    renderAll([...notifArray,...msgArray]);
+  });
+
+  // --- chat last messages ---
+  onSnapshot(lastMsgRef, async snap=>{
+    if(!userId) return;
+    const arr = [];
+    for(const docSnap of snap.docs){
+      const data = docSnap.data();
+      if(data.participants?.includes(userId)){
+        const senderId = data.senderId;
+        if(senderId !== userId){ // only other user’s messages
+          const sender = await getSenderInfo(senderId);
+          const ts = data.timestamp?.toDate?.() || new Date();
+          const seen = data.seenBy?.includes(userId);
+          arr.push({
+            type:"chat",
+            chatWith: data.participants.find(p=>p!==userId),
+            message: data.text,
+            sender,
+            seen,
+            timestamp: ts
+          });
+        }
+      }
+    }
+    msgArray = arr;
+    renderAll([...notifArray,...msgArray]);
+  });
+}
+
+onAuthStateChanged(auth,user=>{
+  if(!user) location.href="login1.html";
+  else { userId = user.uid; listenNotifications(); }
+});
+
+// --- back button ---
+document.getElementById("backBtn").addEventListener("click", ()=>{
+  window.location.href = "dashboard.html"; 
+});
+</script>
+
+</body>
+</html>

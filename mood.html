@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Premium Mood Journal — Health (Page 6)</title>
+  <link rel="stylesheet" href="mood.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="mood.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <h1>Mood Journal</h1>
+      <div class="meta">Premium wellness — Health • Page 6</div>
+    </header>
+
+    <section class="card editor">
+      <div class="left">
+        <div class="profile">Welcome back, <span id="user-name">Student</span></div>
+        <textarea id="note" placeholder="How was your day? Write 1–3 sentences — the AI will help analyze." aria-label="mood note"></textarea>
+
+        <div class="controls">
+          <div class="mood-preview" id="mood-preview">😐 Neutral</div>
+          <div class="actions">
+            <button id="suggest-btn" class="btn">Analyze & Suggest</button>
+            <button id="save-btn" class="btn primary">Save Entry</button>
+          </div>
+        </div>
+
+        <div class="prompts">
+          <div class="prompt-title">Daily Prompt</div>
+          <div id="daily-prompt" class="prompt">What small thing made you smile today?</div>
+        </div>
+
+        <div class="coach" id="coach">
+          <div class="coach-title">Mind Coach</div>
+          <div id="coach-msg">Share something and tap <strong>Analyze & Suggest</strong> to get short supportive advice.</div>
+        </div>
+      </div>
+
+      <aside class="right">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-title">Streak</div>
+            <div id="streak" class="stat-value">0 🔥</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">Last Mood</div>
+            <div id="last-mood" class="stat-value">—</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <canvas id="moodChart" height="180"></canvas>
+        </div>
+
+        <div class="badges" id="badges">
+          <div class="badge-title">Badges</div>
+          <div class="badge-list"></div>
+        </div>
+
+        <div class="export">
+          <button id="export-btn" class="btn ghost">Export JSON</button>
+          <button id="clear-btn" class="btn ghost">Clear Note</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="entries card" id="entries-section">
+      <h2>Recent Entries</h2>
+      <div id="entries"></div>
+    </section>
+
+   
+  </main>
+</body>
+</html>

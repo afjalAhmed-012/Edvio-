@@ -1,0 +1,816 @@
+<!DOCTYPE html>  <html lang="en">    <head>    
+<meta charset="UTF-8" />    
+<meta name="viewport" content="width=device-width, initial-scale=1" />    
+<title>Friends - Edvio</title>    
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />  <style>    
+/* --- Global --- */    
+* { box-sizing: border-box; }    
+body {    
+  margin: 0;    
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;    
+  background: linear-gradient(145deg, #e3f2fd, #bbdefb);    
+  color: #0d47a1;    
+  min-height: 100vh;    
+  display: flex;    
+  flex-direction: column;    
+  overflow-x: hidden;    
+}    
+a { text-decoration: none; color: inherit; }    /* --- Header --- */
+header {
+background: linear-gradient(90deg, #1976d2, #42a5f5);
+color: white;
+padding: 16px 24px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+border-bottom-left-radius: 20px;
+border-bottom-right-radius: 20px;
+transition: background 0.3s ease;
+}
+header:hover { background: linear-gradient(90deg, #1565c0, #64b5f6); }
+header h1 {
+font-weight: 800;
+font-size: 1.6rem;
+margin: 0;
+text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+}
+#createGroupBtn {
+font-size: 1.5rem;
+background: rgba(255,255,255,0.2);
+border: none;
+color: white;
+cursor: pointer;
+padding: 6px 14px;
+border-radius: 12px;
+transition: all 0.3s ease;
+box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+#createGroupBtn:hover {
+background: rgba(255,255,255,0.35);
+transform: scale(1.05);
+}
+
+/* --- Search Bar --- */
+#searchContainer {
+padding: 16px 20px;
+background: white;
+display: flex;
+align-items: center;
+gap: 10px;
+border-bottom: 1px solid #cfd8dc;
+box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+border-radius: 0 0 20px 20px;
+}
+#searchInput {
+flex-grow: 1;
+padding: 12px 16px;
+font-size: 1rem;
+border: 2px solid #1976d2;
+border-radius: 14px;
+outline-color: #1976d2;
+transition: all 0.3s ease;
+box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+#searchInput:focus {
+box-shadow: 0 0 12px #1976d2aa, inset 0 2px 4px rgba(0,0,0,0.05);
+}
+#searchBtn {
+background: #1976d2;
+border: none;
+color: white;
+padding: 12px 20px;
+font-size: 1.2rem;
+border-radius: 14px;
+cursor: pointer;
+transition: all 0.3s ease;
+box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+#searchBtn:hover { background: #1565c0; transform: scale(1.05); }
+
+/* --- Friends List --- */
+#friendsList {
+flex-grow: 1;
+overflow-y: auto;
+background: white;
+padding: 10px 0;
+border-top: 1px solid #d1d9ff;
+border-radius: 20px;
+margin: 10px 16px;
+box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+scroll-behavior: smooth;
+}
+.friend-item {
+display: flex;
+align-items: center;
+padding: 14px 20px;
+cursor: pointer;
+border-radius: 16px;
+border-bottom: 1px solid #e3e9ff;
+transition: all 0.2s ease, transform 0.15s ease;
+position: relative;
+background: linear-gradient(90deg, #f0f5ff, #ffffff);
+}
+.friend-item:hover {
+background: linear-gradient(90deg, #bbdefb, #e3f2fd);
+transform: translateY(-2px);
+box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+}
+.friend-photo {
+width: 56px;
+height: 56px;
+border-radius: 50%;
+object-fit: cover;
+margin-right: 15px;
+box-shadow: 0 3px 8px rgba(30,144,255,0.3);
+transition: all 0.3s ease;
+}
+.friend-photo:hover { transform: scale(1.08); }
+.friend-info { flex-grow: 1; overflow: hidden; }
+.friend-name {
+font-weight: 800;
+font-size: 1.15rem;
+color: #0d47a1;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.friend-last-msg {
+font-size: 0.9rem;
+color: #555f7a;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+margin-top: 2px;
+transition: font-weight 0.2s ease;
+}
+
+/* --- Badge --- */
+.friend-badge {
+position: absolute;
+top: 6px;
+left: 45px;
+min-width: 18px;
+height: 18px;
+background: #e53935;
+color: white;
+font-size: 0.75rem;
+padding: 0 6px;
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+font-weight: bold;
+animation: popIn 0.3s ease;
+box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.friend-new-badge {
+position: absolute;
+top: 6px;
+left: -6px;
+background: rgba(30,144,255,0.7);
+color: #fff;
+padding: 3px 8px;
+font-size: 0.75rem;
+border-radius: 8px;
+backdrop-filter: blur(4px);
+font-weight: 600;
+}
+
+/* --- Toasts --- */
+#toast-container-top {
+position: fixed;
+top: 15px;
+left: 0;
+width: 100%;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 10px;
+pointer-events: none;
+z-index: 10000;
+}
+.toast-top {
+background: #1976d2;
+color: white;
+padding: 10px 16px;
+border-radius: 30px;
+box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+font-weight: 600;
+display: flex;
+align-items: center;
+gap: 10px;
+opacity: 0;
+pointer-events: auto;
+animation: slideDownFade 0.5s forwards, fadeOut 0.5s 2.5s forwards;
+}
+.skeleton {
+  height: 56px;
+  margin: 8px 0;
+  border-radius: 8px;
+  background: linear-gradient(-90deg, #e0e0e0 0%, #f0f0f0 50%, #e0e0e0 100%);
+  background-size: 400% 400%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.toast-success { background: #28a745; }
+.toast-error { background: #e53935; }
+.toast-avatar {
+width: 36px;
+height: 36px;
+border-radius: 50%;
+object-fit: cover;
+border: 2px solid white;
+box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* --- Animations --- */
+@keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes slideDownFade { 0% { transform: translateY(-50px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes fadeOut { 0% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px) scale(0.9); } }
+
+/* --- Responsive --- */
+@media (max-width: 500px) {
+header h1 { font-size: 1.3rem; }
+#createGroupBtn { font-size: 1.3rem; padding: 4px 12px; }
+.friend-photo { width: 48px; height: 48px; }
+#searchInput, #searchBtn { font-size: 1rem; padding: 10px 14px; }
+}
+</style>  <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QL9C915L1"></script> 
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-2QL9C915L1');
+</script>  
+</head>
+
+<body>    
+<header>    
+  <div style="display:flex; align-items:center; gap:15px;">    
+    <button id="homeBtn" title="Home" style="background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;">    
+      <i class="fas fa-home"></i>    
+    </button>    
+    <h1>Friends</h1>    
+  </div>    
+  <button id="createGroupBtn" title="Create Group"><i class="fas fa-users"></i></button>    
+</header>  <section id="searchContainer">      
+  <input type="email" id="searchInput" placeholder="Search friends by email..." />      
+  <button id="searchBtn" title="Search"><i class="fas fa-search"></i></button>      
+</section>    <section id="friendsList"></section>      
+<div id="toast-container-top"></div>    
+
+
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script type="module">  
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";  
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";  
+import {  
+  getFirestore, collection, doc, getDoc, setDoc, onSnapshot, updateDoc, query, orderBy, serverTimestamp, getDocs, addDoc  
+} from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";  
+
+/* ---------- CONFIG ---------- */  
+const firebaseConfig = {  
+  apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",  
+  authDomain: "learnup-863f7.firebaseapp.com",  
+  projectId: "learnup-863f7",  
+  storageBucket: "learnup-863f7.appspot.com",  
+  messagingSenderId: "873460589421",  
+  appId: "1:873460589421:web:0c12b2b8a364a5027d7064"  
+};  
+
+const app = initializeApp(firebaseConfig);  
+const auth = getAuth(app);  
+const db = getFirestore(app);  
+
+/* ---------- OneSignal Init (fixed getUserId usage) ---------- */  
+// ---------- OneSignal Setup ----------
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OneSignal) {
+  await OneSignal.init({
+    appId: "d4abb1b4-47c8-4f94-9740-55afcace36fa",
+    notifyButton: { enable: true }, // small bell icon bottom-right
+    allowLocalhostAsSecureOrigin: true
+  });
+  OneSignal.Notifications.requestPermission();
+
+  // Request permission manually if not granted
+  const permission = await OneSignal.Notifications.getPermissionStatus();
+  if (permission !== "granted") {
+    const userChoice = confirm("Allow Edvio to send you notifications?");
+    if (userChoice) {
+      await OneSignal.Notifications.requestPermission();
+    }
+  }
+
+  // Get OneSignal user ID
+  try {
+    const userId = await OneSignal.User.pushSubscription.id;
+    console.log("OneSignal User ID:", userId);
+  } catch (err) {
+    console.error("OneSignal getUserId error:", err);
+  }
+});
+/* ---------- STATE & DOM refs ---------- */  
+let currentUser = null;  
+let friendsList, searchInput, searchBtn, homeBtn, createGroupBtn;  
+const DEFAULT_AVATAR = "https://via.placeholder.com/40?text=User";  
+let allUsersCache = [];  
+
+/* ---------- Utils ---------- */  
+function toMillis(ts) {  
+  if (!ts) return 0;  
+  if (typeof ts?.toMillis === "function") { try { return ts.toMillis(); } catch { return Date.now(); } }  
+  if (typeof ts === "number") return ts;  
+  const d = new Date(ts); return isNaN(d.getTime()) ? Date.now() : d.getTime();  
+}  
+
+function showToast(msg) {  
+  const id = "friends-toast-container";  
+  let c = document.getElementById(id);  
+  if (!c) {  
+    c = document.createElement("div");  
+    c.id = id;  
+    c.style.position = "fixed";  
+    c.style.top = "12px";  
+    c.style.right = "12px";  
+    c.style.zIndex = 9999;  
+    document.body.appendChild(c);  
+  }  
+  const t = document.createElement("div");  
+  t.className = "toast-top";  
+  t.textContent = msg;  
+  t.style.marginTop = "6px";  
+  t.style.padding = "8px 12px";  
+  t.style.background = "#333";  
+  t.style.color = "#fff";  
+  t.style.borderRadius = "8px";  
+  c.appendChild(t);  
+  setTimeout(()=> t.remove(), 2800);  
+}  
+
+function generateChatId(uid1, uid2) {  
+  return uid1 < uid2 ? `${uid1}_${uid2}` : `${uid2}_${uid1}`;  
+}  
+
+async function ensureUserDoc(user) {  
+  const uRef = doc(db, "users", user.uid);  
+  const snap = await getDoc(uRef);  
+  if (!snap.exists()) {  
+    await setDoc(uRef, {  
+      uid: user.uid,  
+      name: user.displayName || (user.email ? user.email.split("@")[0] : "User"),  
+      email: user.email || "",  
+      photo: user.photoURL || DEFAULT_AVATAR,  
+      lastSeen: serverTimestamp(),  
+      online: true,  
+    });  
+  } else {  
+    const data = snap.data();  
+    await updateDoc(uRef, {  
+      name: data.name || user.displayName || (user.email ? user.email.split("@")[0] : "User"),  
+      photo: data.photo || user.photoURL || DEFAULT_AVATAR,  
+      email: data.email || user.email || "",  
+    });  
+  }  
+}  
+
+async function setOffline(uid) {  
+  try {  
+    const uRef = doc(db, "users", uid);  
+    await setDoc(uRef, { isOnline: false, lastSeen: serverTimestamp() }, { merge: true });  
+  } catch (e) { console.error("setOffline:", e); }  
+}  
+
+/* ---------- Render Friend ---------- */  
+function renderFriend(friendData) {  
+  const friendUid = friendData.uid || friendData.id || friendData.friendId || "";  
+  const name = friendData.name || friendData.displayName || "Unknown";  
+  const photo = friendData.photo || friendData.avatar || DEFAULT_AVATAR;  
+  const isGroup = !!friendData.isGroup;  
+
+  const friendItem = document.createElement("div");  
+  friendItem.className = "friend-item";  
+  friendItem.dataset.uid = friendUid;  
+  friendItem.dataset.unreadCount = 0;  
+  friendItem.dataset.lastTime = 0;  
+  friendItem.style.display = "flex";  
+  friendItem.style.padding = "8px";  
+  friendItem.style.cursor = "pointer";  
+  friendItem.style.alignItems = "center";  
+
+  friendItem.innerHTML = `  
+    <div style="position:relative;width:56px;height:56px;flex-shrink:0;">  
+      <img class="friend-photo" src="${photo}" alt="${name}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;" />  
+      <span class="friend-badge" style="position:absolute;top:-5px;right:-5px;background:#2196f3;color:#fff;font-size:0.75rem;min-width:20px;height:20px;border-radius:50%;display:none;align-items:center;justify-content:center;font-weight:bold;padding:0 6px;">0</span>  
+      <span class="online-dot offline" style="position:absolute;bottom:3px;right:3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#bbb;"></span>  
+    </div>  
+    <div style="flex:1;margin-left:10px;">  
+      <div class="friend-name" style="font-weight:700;color:#0d47a1;">${name}${isGroup?" (Group)":""}</div>  
+      <div class="friend-preview" style="font-size:0.85rem;color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Loading...</div>  
+    </div>  
+  `;  
+
+  friendItem.addEventListener("click", async () => {  
+    if (!friendUid) return;  
+    const chatId = isGroup ? friendUid : generateChatId(currentUser.uid, friendUid);  
+    try { await markAllMessagesRead(chatId); } catch(e){ console.error("markAllMessagesRead click:", e); }  
+    window.location.href = isGroup ? `group-chat.html?groupId=${friendUid}` : `chat.html?friendId=${friendUid}`;  
+  });  
+
+  const chatDocId = isGroup ? friendUid : generateChatId(currentUser.uid, friendUid);  
+  const lastMsgRef = doc(db, "lastMessages", chatDocId);  
+
+  onSnapshot(lastMsgRef, snap => {  
+    const badge = friendItem.querySelector(".friend-badge");  
+    const previewEl = friendItem.querySelector(".friend-preview");  
+
+    if (!snap.exists()) {  
+      badge.style.display = "none";  
+      friendItem.dataset.unreadCount = 0;  
+      previewEl.textContent = "No messages yet";  
+      friendItem.dataset.lastTime = 0;  
+      return;  
+    }  
+
+    const data = snap.data();  
+    const unread = data.unreadCounts ? (data.unreadCounts[currentUser.uid] || 0) : 0;  
+
+    // --- New Message Notification (only when unread goes from 0 to >0) ---
+    if (unread > 0 && parseInt(friendItem.dataset.unreadCount || 0) === 0 && !isGroup) {
+      OneSignalDeferred.push(() => {
+        try {
+          OneSignal.sendSelfNotification(
+            `New message from ${name}`,
+            data.lastText ? (data.lastText.length > 80 ? data.lastText.substring(0,80) + "…" : data.lastText) : "📷 Image",
+            window.location.origin + "/chat.html?friendId=" + friendUid,
+            'https://via.placeholder.com/128',
+            { data: { chatId: chatDocId } }
+          );
+        } catch(e){ console.warn("OneSignal sendSelfNotification error:", e); }
+      });
+    }
+
+    if (unread > 0) {  
+      badge.style.display = "flex";  
+      badge.textContent = unread > 9 ? "9+" : unread;  
+      previewEl.style.fontWeight = "700";  
+      previewEl.style.color = "#2196f3";  
+    } else {  
+      badge.style.display = "none";  
+      previewEl.style.fontWeight = "400";  
+      previewEl.style.color = "#666";  
+    }  
+
+    if (data.lastText) {  
+      previewEl.textContent = data.lastText.length > 40 ? data.lastText.substring(0, 40) + "…" : data.lastText;  
+    } else if (data.fileType === "image") {  
+      previewEl.textContent = "📷 Image";  
+    } else {  
+      previewEl.textContent = "No messages yet";  
+    }  
+
+    friendItem.dataset.unreadCount = unread;  
+    friendItem.dataset.lastTime = toMillis(data.timestamp) || Date.now();  
+    sortFriendsList();  
+  });  
+
+  if (!isGroup && friendUid) {  
+    const friendRef = doc(db, "users", friendUid);  
+    onSnapshot(friendRef, snap => {  
+      if (!snap.exists()) return;  
+      const f = snap.data();  
+      const dot = friendItem.querySelector(".online-dot");  
+      dot.style.background = f.isOnline ? "#4caf50" : "#bbb";  
+    });  
+  }  
+
+  return friendItem;  
+}  
+
+/* ---------- Sorting ---------- */  
+function sortFriendsList() {  
+  if (!friendsList) return;  
+  const items = Array.from(friendsList.querySelectorAll(".friend-item"));  
+  items.sort((a, b) => {  
+    const aUnread = parseInt(a.dataset.unreadCount || 0);  
+    const bUnread = parseInt(b.dataset.unreadCount || 0);  
+    if (aUnread !== bUnread) return bUnread - aUnread;  
+    const aTime = parseInt(a.dataset.lastTime || 0);  
+    const bTime = parseInt(b.dataset.lastTime || 0);  
+    return bTime - aTime;  
+  });  
+  items.forEach(i => friendsList.appendChild(i));  
+}  
+
+/* ---------- Load friends ---------- */  
+function loadFriends(uid) {  
+  if (!friendsList) return;  
+  friendsList.innerHTML = `<div style="text-align:center;padding:12px;color:#666;">Loading friends...</div>`;  
+  const friendsCol = collection(db, "users", uid, "friends");  
+  const q = query(friendsCol, orderBy("addedAt", "desc"));  
+  onSnapshot(q, snapshot => {  
+    friendsList.innerHTML = "";  
+    snapshot.docs.forEach(docSnap => {  
+      const fData = { uid: docSnap.id, ...docSnap.data() };  
+      const friendItem = renderFriend(fData);  
+      friendsList.appendChild(friendItem);  
+    });  
+    sortFriendsList();  
+  }, err => console.error("loadFriends error:", err));  
+}  
+
+/* ---------- Mark all messages read ---------- */  
+async function markAllMessagesRead(chatId) {  
+  try {  
+    const lastMsgRef = doc(db, "lastMessages", chatId);  
+    const lastMsgSnap = await getDoc(lastMsgRef);  
+    if (lastMsgSnap.exists()) {  
+      const data = lastMsgSnap.data();  
+      const unreadCounts = data.unreadCounts || {};  
+      unreadCounts[currentUser.uid] = 0;  
+      await setDoc(lastMsgRef, { unreadCounts }, { merge: true });  
+    }  
+  } catch (e) { console.error("markAllMessagesRead:", e); }  
+}  
+
+/* ---------- Send message helper ---------- */  
+async function sendMessage(chatId, senderId, receiverId, text) {  
+  try {  
+    const msgData = { senderId, text: text || "", fileUrl: "", fileType: "text", timestamp: serverTimestamp(), seenBy: [senderId] };  
+    await addDoc(collection(db, `chats/${chatId}/messages`), msgData);  
+
+    const lastMsgRef = doc(db, "lastMessages", chatId);  
+    const lastMsgSnap = await getDoc(lastMsgRef);  
+    let unreadCounts = {};  
+    if (lastMsgSnap.exists()) unreadCounts = lastMsgSnap.data().unreadCounts || {};  
+    unreadCounts[senderId] = 0;  
+    if (receiverId) unreadCounts[receiverId] = (unreadCounts[receiverId] || 0) + 1;  
+
+    await setDoc(lastMsgRef, { chatId, participants: [senderId, receiverId], lastText: text, fileUrl: "", fileType: "text", timestamp: serverTimestamp(), senderId, msgId: undefined, unreadCounts }, { merge: true });  
+
+    // Optionally notify receiver server-side OR via client if their playerId is known.
+    // We keep this minimal here since the renderFriend listener will fire for receiver to get notifications.
+  } catch (e) { console.error("sendMessage helper error:", e); }  
+}  
+
+/* ---------- Dynamic search & add friends ---------- */  
+async function loadAllUsers() {  
+  try {  
+    const usersCol = collection(db, "users");  
+    const snap = await getDocs(usersCol);  
+    allUsersCache = snap.docs.map(doc => doc.data());  
+  } catch (err) { console.error("loadAllUsers:", err); showToast("Failed to load users"); }  
+}  
+
+document.addEventListener("DOMContentLoaded", () => {  
+  friendsList = document.getElementById("friendsList");  
+  searchInput = document.getElementById("searchInput");  
+  searchBtn = document.getElementById("searchBtn");  
+  homeBtn = document.getElementById("homeBtn");  
+  createGroupBtn = document.getElementById("createGroupBtn");  
+
+  if (searchBtn) searchBtn.addEventListener("click", () => searchInput.dispatchEvent(new Event('input')));  
+  if (searchInput) searchInput.addEventListener("keypress", e => { if (e.key === "Enter") searchBtn.click(); });  
+  if (homeBtn) homeBtn.addEventListener("click", () => { window.location.href = "dashboard.html"; });  
+  if (createGroupBtn) createGroupBtn.addEventListener("click", () => { window.location.href = "create-group.html"; });  
+
+  onAuthStateChanged(auth, async (user) => {  
+    if (user) {  
+      currentUser = user;  
+      await ensureUserDoc(user);  
+      loadFriends(user.uid);  
+      await loadAllUsers();
+
+      // Save OneSignal player ID for this user (if available) - using v16 API
+      OneSignalDeferred.push(async () => {
+try {
+  const pushSub = await OneSignal.User.PushSubscription.optedIn ?
+    await OneSignal.User.PushSubscription.id :
+    null;
+  
+  if (pushSub) {
+    console.log("OneSignal User ID:", pushSub);
+    // You can store this to Firestore if needed:
+    // await updateDoc(doc(db, "users", user.uid), { oneSignalId: pushSub });
+  } else {
+    console.warn("User not yet subscribed to push notifications");
+  }
+} catch (err) {
+  console.error("Error getting OneSignal user ID:", err);
+}
+      });
+
+    } else {  
+      window.location.href = "login.html";  
+    }  
+  });  
+
+  window.addEventListener("beforeunload", () => { if (currentUser) setOffline(currentUser.uid); });  
+  window.sendMessage = sendMessage;  
+
+  /* ---------- Search dropdown ---------- */  
+  const searchDropdown = document.createElement("div");  
+  searchDropdown.style.position = "absolute";  
+  searchDropdown.style.left = "0";  
+  searchDropdown.style.right = "0";  
+  searchDropdown.style.top = searchInput.offsetHeight + 4 + "px";  
+  searchDropdown.style.background = "#fff";  
+  searchDropdown.style.border = "1px solid #ccc";  
+  searchDropdown.style.borderRadius = "8px";  
+  searchDropdown.style.maxHeight = "350px";  
+  searchDropdown.style.overflowY = "auto";  
+  searchDropdown.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)";  
+  searchDropdown.style.zIndex = "1000";  
+  searchDropdown.style.display = "none";  
+  searchDropdown.style.padding = "4px 0";  
+  searchInput.parentNode.style.position = "relative";  
+  searchInput.parentNode.appendChild(searchDropdown);  
+
+  let newFriendsCache = new Map();  
+
+  searchInput.addEventListener("input", async (e) => {  
+    const val = e.target.value.trim().toLowerCase();  
+    searchDropdown.innerHTML = "";  
+    if (!val) { searchDropdown.style.display = "none"; return; }  
+
+    let matches = allUsersCache.filter(u => {  
+      const nameMatch = u.name?.toLowerCase().includes(val);  
+      const emailMatch = u.email?.toLowerCase().includes(val);  
+      const phoneMatch = u.phone?.toLowerCase().includes(val);  
+      return (nameMatch || emailMatch || phoneMatch) && u.uid !== currentUser.uid;  
+    });  
+
+    if (matches.length === 0) {  
+      const noResult = document.createElement("div");  
+      noResult.textContent = "No matching user found";  
+      noResult.style.padding = "12px";  
+      noResult.style.color = "#666";  
+      noResult.style.textAlign = "center";  
+      searchDropdown.appendChild(noResult);  
+      searchDropdown.style.display = "block";  
+      return;  
+    }  
+
+    matches.sort((a, b) => {  
+      const aNew = newFriendsCache.has(a.uid);  
+      const bNew = newFriendsCache.has(b.uid);  
+      if (aNew && !bNew) return -1;  
+      if (!aNew && bNew) return 1;  
+      return 0;  
+    });  
+
+    matches.forEach(user => {  
+      const item = document.createElement("div");  
+      item.style.display = "flex";  
+      item.style.alignItems = "center";  
+      item.style.padding = "8px 12px";  
+      item.style.cursor = "pointer";  
+      item.style.borderRadius = "6px";  
+      item.style.transition = "background 0.2s";  
+      item.style.background = newFriendsCache.has(user.uid) ? "#e3f2fd" : "#fff";  
+
+      const img = document.createElement("img");  
+      img.src = user.photo || DEFAULT_AVATAR;  
+      img.alt = user.name || "User";  
+      img.style.width = "40px";  
+      img.style.height = "40px";  
+      img.style.borderRadius = "50%";  
+      img.style.objectFit = "cover";  
+      img.style.marginRight = "10px";  
+
+      const info = document.createElement("div");  
+      info.style.flex = "1";  
+
+      const nameDiv = document.createElement("div");  
+      nameDiv.textContent = user.name || "Unknown";  
+      nameDiv.style.fontWeight = "700";  
+      nameDiv.style.color = "#0d47a1";  
+
+      const emailDiv = document.createElement("div");  
+      emailDiv.textContent = user.email || user.phone || "";  
+      emailDiv.style.fontSize = "0.85rem";  
+      emailDiv.style.color = "#666";  
+
+      info.appendChild(nameDiv);  
+      info.appendChild(emailDiv);  
+      item.appendChild(img);  
+      item.appendChild(info);  
+
+      item.addEventListener("click", async () => {  
+        searchDropdown.style.display = "none";  
+
+        // Save friend for current user
+        const friendRef = doc(db, "users", currentUser.uid, "friends", user.uid);  
+        const friendSnap = await getDoc(friendRef);  
+        if (friendSnap.exists()) { showToast(`${user.name} is already your friend`); searchInput.value = ""; return; }  
+
+        await setDoc(friendRef, {  
+          uid: user.uid,  
+          name: user.name || "Unknown",  
+          photo: user.photo || DEFAULT_AVATAR,  
+          addedAt: serverTimestamp()  
+        });  
+        // Add reverse entry
+        await setDoc(doc(db, "users", user.uid, "friends", currentUser.uid), {  
+          uid: currentUser.uid,  
+          name: currentUser.displayName || "You",  
+          photo: currentUser.photoURL || DEFAULT_AVATAR,  
+          addedAt: serverTimestamp()  
+        });  
+
+        showToast(`Friend added: ${user.name}`);  
+        loadFriends(currentUser.uid);  
+
+        // Highlight new friend temporarily  
+        if (newFriendsCache.has(user.uid)) clearTimeout(newFriendsCache.get(user.uid));  
+        newFriendsCache.set(user.uid, setTimeout(() => { newFriendsCache.delete(user.uid); }, 5000));  
+
+        // Send push notification to the friend (if they have a player id)
+        try {  
+          const friendUserSnap = await getDoc(doc(db, "users", user.uid));  
+          const friendPlayerId = friendUserSnap.data()?.oneSignalId;  
+          if (friendPlayerId) {  
+            OneSignalDeferred.push(() => {  
+              try {  
+                OneSignal.sendSelfNotification(  
+                  `${currentUser.displayName || "Someone"} added you`,  
+                  `${currentUser.displayName || "Someone"} just added you as a friend on Edvio`,  
+                  window.location.origin + "/friends.html",  
+                  'https://via.placeholder.com/128',  
+                  { data: { addedBy: currentUser.uid }, include_player_ids: [friendPlayerId] }  
+                );  
+              } catch(e){ console.warn("OneSignal friend-add notify err:", e); }  
+            });  
+          }  
+        } catch(err){ console.warn("friend add notify error:", err); }  
+
+        searchInput.value = "";  
+      });  
+
+      item.addEventListener("mouseenter", () => item.style.background = "#f1f1f1");  
+      item.addEventListener("mouseleave", () => item.style.background = newFriendsCache.has(user.uid) ? "#e3f2fd" : "#fff");  
+
+      searchDropdown.appendChild(item);  
+    });  
+
+    searchDropdown.style.display = "block";  
+  });  
+
+  document.addEventListener("click", e => {  
+    if (!searchDropdown.contains(e.target) && e.target !== searchInput) {  
+      searchDropdown.style.display = "none";  
+    }  
+  });  
+});
+async function initFriends() {
+  if (!currentUser || !friendsList) return;
+
+  // Show 5 skeleton placeholders
+  friendsList.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const skeleton = document.createElement('div');
+    skeleton.className = 'skeleton';
+    friendsList.appendChild(skeleton);
+  }
+
+  // Load all users & friends in parallel
+  await Promise.all([loadAllUsers(), loadFriends(currentUser.uid)]);
+
+  // After friends are loaded, skeletons are replaced automatically by renderFriend() in loadFriends()
+}
+onAuthStateChanged(auth, async (user) => {
+if (user) {
+currentUser = user;
+await ensureUserDoc(user);
+
+// Initialize friends and users  
+await initFriends();  
+
+// OneSignal: save player ID  
+OneSignalDeferred.push(async () => {  
+  try {  
+    const pushSub = await OneSignal.User.PushSubscription.optedIn ?  
+      await OneSignal.User.PushSubscription.id :  
+      null;  
+    if (pushSub) console.log("OneSignal User ID:", pushSub);  
+  } catch (err) {  
+    console.error("Error getting OneSignal user ID:", err);  
+  }  
+});
+
+} else {
+window.location.href = "login.html";
+}
+});
+
+
+
+</script>
+
+</body>    
+</html>

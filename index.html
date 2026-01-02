@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edvio – Student Helper</title>
+<link rel="icon" href="logo.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:#f5f7fa;color:#333;scroll-behavior:smooth;}
+a{text-decoration:none;color:inherit;}
+img{max-width:100%;display:block;}
+
+/* Navbar */
+nav{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 50px;
+  background:linear-gradient(90deg,#6a11cb,#2575fc);
+  box-shadow:0 5px 15px rgba(0,0,0,0.15);
+  color:#fff;
+  position:sticky;
+  top:0;
+  z-index:1000;
+  flex-wrap:nowrap;
+  border-bottom-left-radius:15px;
+  border-bottom-right-radius:15px;
+}
+nav .logo{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-weight:700;
+  font-size:1.6rem;
+}
+nav .logo img{
+  height:40px;
+  border-radius:10px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.2);
+}
+nav .nav-links{
+  display:flex;
+  align-items:center;
+  gap:30px;
+  flex-wrap:nowrap;
+  justify-content:flex-end;
+  overflow-x:auto;
+}
+nav .nav-links a{
+  font-weight:500;
+  padding:8px 15px;
+  border-radius:50px;
+  transition:0.3s;
+  white-space:nowrap;
+}
+nav .nav-links a:hover{
+  background:rgba(255,255,255,0.2);
+  transform:translateY(-2px);
+}
+
+/* Hero */
+.hero{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:120px 20px 120px;
+  background:linear-gradient(135deg,#6a11cb,#2575fc);
+  color:#fff;
+  overflow:hidden;
+}
+.hero::before, .hero::after{
+  content:"";
+  position:absolute;
+  border-radius:50%;
+  opacity:0.15;
+  z-index:1;
+  animation:float 6s ease-in-out infinite alternate;
+}
+.hero::before{width:220px;height:220px;background:#fff;top:-60px;left:-60px;}
+.hero::after{width:300px;height:300px;background:#ffe082;bottom:-80px;right:-60px;}
+@keyframes float{
+  0%{transform:translateY(0px);}
+  100%{transform:translateY(20px);}
+}
+.hero h1{font-size:3.2rem;margin-bottom:20px;z-index:2;position:relative;text-shadow:0 3px 15px rgba(0,0,0,0.3);}
+.hero p{font-size:1.2rem;margin-bottom:35px;opacity:0.9;z-index:2;position:relative;text-shadow:0 2px 10px rgba(0,0,0,0.2);}
+.hero .btn{
+  background:#ffe082;color:#333;padding:14px 45px;border-radius:50px;font-weight:600;font-size:1rem;border:none;cursor:pointer;transition:0.3s;z-index:2;position:relative;
+}
+.hero .btn:hover{transform:translateY(-3px);box-shadow:0 10px 25px rgba(0,0,0,0.3);}
+
+/* Feature Cards */
+.features-container{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:30px;
+  padding:60px 40px;
+}
+.feature-card{
+  background:white;
+  border-radius:20px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+  padding:30px 20px;
+  text-align:center;
+  transition:all 0.4s ease;
+  cursor:pointer;
+  transform:translateY(40px);
+  opacity:0;
+}
+.feature-card img{
+  height:80px;
+  margin-bottom:20px;
+  transition:transform 0.4s ease;
+}
+.feature-card h3{
+  font-size:1.3rem;
+  margin-bottom:10px;
+  color:#2575fc;
+}
+.feature-card p{
+  font-size:0.95rem;
+  opacity:0.8;
+  line-height:1.5;
+}
+.feature-card:hover{
+  transform:translateY(-10px) scale(1.03);
+  box-shadow:0 15px 40px rgba(0,0,0,0.15);
+}
+.feature-card:hover img{
+  transform:scale(1.1) rotate(-5deg);
+}
+
+/* Footer */
+footer{text-align:center;padding:30px;background:#f1f3f8;font-size:0.95rem;color:#555;border-top:1px solid #ddd;}
+
+/* Responsive */
+@media(max-width:900px){
+  nav{padding:15px 20px;}
+  nav .nav-links{gap:15px;font-size:0.9rem;}
+  .hero h1{font-size:2.4rem;}
+  .features-container{padding:40px 20px;gap:20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav>
+  <div class="logo">
+    <img src="logo.png" alt="Edvio Logo">
+    <span>Edvio</span>
+  </div>
+  <div class="nav-links">
+    <a href="login1.html">Login</a>
+    <a href="login1.html">Sign Up</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>Smarter Tools for Smarter Students</h1>
+  <p>Study, connect, and grow smarter every day with Edvio Student Helper.</p>
+  <button class="btn" id="getStartedBtn">🚀 Get Started</button>
+</section>
+
+<!-- Features -->
+<section class="features-container">
+  <div class="feature-card">
+    <img src="https://img.icons8.com/color/96/000000/students.png" alt="Friends & Chat">
+    <h3>Friends & Chat</h3>
+    <p>Connect with classmates in real-time, collaborate on projects, and never miss a message.</p>
+  </div>
+  <div class="feature-card">
+    <img src="https://img.icons8.com/color/96/000000/note.png" alt="Notes">
+    <h3>Notes & Study Tools</h3>
+    <p>Save, organize, and review your study notes with ease. Study smarter, not harder.</p>
+  </div>
+  <div class="feature-card">
+    <img src="https://img.icons8.com/color/96/000000/artificial-intelligence.png" alt="AI Explainer">
+    <h3>AI Question Explainer</h3>
+    <p>Ask questions in Bangla or English and get instant AI-powered explanations for better understanding.</p>
+  </div>
+  <div class="feature-card">
+    <img src="https://img.icons8.com/color/96/000000/calendar.png" alt="Routine">
+    <h3>Routine & Productivity</h3>
+    <p>Plan your daily classes, workouts, and study schedule for maximum productivity.</p>
+  </div>
+  <div class="feature-card">
+    <img src="https://img.icons8.com/color/96/000000/heart-health.png" alt="Health">
+    <h3>Health & Fitness</h3>
+    <p>Track your water intake, workouts, and overall health for a balanced student life.</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>© 2025 Edvio – Made with 💙 in Bangladesh|
+<a href="about.html">About•</a>
+<a href="contact.html">Contact•</a>
+<a href="terms.html">Terms•</a>
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+
+const firebaseConfig = { 
+apiKey: "AIzaSyCvLXQ4q_118-nw1_Jl7g7HAP90dQ66I-A",
+  authDomain: "learnup-863f7.firebaseapp.com",
+  projectId: "learnup-863f7",
+  storageBucket: "learnup-863f7.appspot.com",
+  messagingSenderId: "873460589421",
+  appId: "1:873460589421:web:0c12b2b8a364a5027d7064"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+document.getElementById("getStartedBtn").addEventListener("click", () => {
+  const user = auth.currentUser;
+  if(user) window.location.href="dashboard.html";
+  else window.location.href="login1.html";
+});
+
+onAuthStateChanged(auth,user=>{if(user) window.location.href="dashboard.html";});
+
+// Scroll animation for feature cards
+const featureCards = document.querySelectorAll('.feature-card');
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting) entry.target.classList.add('show-card');
+  });
+},{threshold:0.2});
+featureCards.forEach(card=>observer.observe(card));
+</script>
+
+<style>
+/* Animation for feature cards on scroll */
+.feature-card.show-card{
+  opacity:1 !important;
+  transform:translateY(0) !important;
+  transition:all 0.8s ease-out;
+}
+</style>
+
+</body>
+</html>
